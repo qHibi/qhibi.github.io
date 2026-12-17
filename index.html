@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="theme-color" content="#000">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Hibi</title>
+<title>Hi, I'm Hibi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap">
 <style>
 @font-face{font-family:Gatilca;src:url(assets/fonts/Gatilca-Regular.otf);font-weight:400}
 @font-face{font-family:Gatilca;src:url(assets/fonts/Gatilca-Bold.otf);font-weight:700}
@@ -28,7 +31,7 @@ body.live #dock{opacity:1;transform:none}
 #viz{display:block;width:100%;height:clamp(80px,18vh,190px)}
 #song{padding:4px 18px calc(12px + env(safe-area-inset-bottom,0px));text-align:center;line-height:1.3}
 #now{min-height:2.6em;display:flex;align-items:flex-end;justify-content:center;max-width:900px;margin:0 auto 6px;font-size:.88rem;font-weight:700;color:#fff;text-wrap:balance;opacity:0;transition:opacity .35s ease}
-#now.show{opacity:1}
+#now.show{opacity:1;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 body:has(#lyrics.open) #now{visibility:hidden}
 #song b{display:block;font-size:1.05rem}#song span{font-size:.85rem;opacity:.75}
 #prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;background:var(--y);transform:scaleX(var(--p,0));transform-origin:0 50%}
@@ -54,6 +57,12 @@ h1{margin:0;word-spacing:-.12em;font-size:clamp(3rem,min(14vw,14.5vh),9rem);line
 .w{display:inline-block;white-space:nowrap}
 .ch{display:inline-block;opacity:0;text-shadow:.04em .04em 0 #000,.085em .085em 0 var(--y)}
 .w.y .ch{color:var(--y);text-shadow:.04em .04em 0 #000,.085em .085em 0 #fff}
+h1{position:relative}.ch{position:relative}
+.ch.bl::after{content:attr(data-c);position:absolute;left:0;top:0;pointer-events:none;color:transparent;text-shadow:none;opacity:0;transition:opacity .8s ease;
+  background:linear-gradient(90deg,#d60270,#9b4f96,#0038a8,#9b4f96,#d60270) repeat-x;background-size:var(--hw,100px) 100%;background-position:calc(var(--ox,0px)*-1) 0;-webkit-background-clip:text;background-clip:text}
+.ch.bl.run::after{animation:biMove 1.2s linear infinite}
+.ch.bl.on::after{opacity:1;transition-duration:.35s}
+@keyframes biMove{to{background-position:calc(var(--ox,0px)*-1 + var(--hw,100px)) 0}}
 h1.in .ch{animation:rise .8s cubic-bezier(.2,1.5,.35,1) both;animation-delay:calc(var(--i)*55ms)}
 @keyframes rise{from{opacity:0;transform:translateY(.7em) rotate(10deg) scale(.6)}to{opacity:1;transform:none}}
 #hero p{font-size:clamp(1.2rem,3.4vw,1.7rem);margin:16px 0 0;padding:8px 18px;background:#000;border-left:4px solid var(--y);width:fit-content;max-width:100%;border-radius:0 14px 14px 0}
@@ -69,7 +78,7 @@ h1.in .ch{animation:rise .8s cubic-bezier(.2,1.5,.35,1) both;animation-delay:cal
 h2{font-size:clamp(2.3rem,8vw,4.4rem);margin:0 0 .5em;line-height:1;position:relative;display:inline-block;font-weight:700}
 h2::after{content:"";position:absolute;left:0;right:-.3em;bottom:-.1em;height:.22em;background:var(--y);transform:scaleX(0) skewX(-30deg);transform-origin:0 50%;transition:transform .8s .3s cubic-bezier(.2,1,.3,1)}
 h2.in::after{transform:scaleX(1) skewX(-30deg)}
-h3{display:flex;gap:12px;align-items:center;margin:0 0 14px;font-size:1.6rem}h3 svg{width:34px;height:34px}
+h3{display:flex;gap:12px;align-items:center;margin:0 0 14px;font-size:1.6rem}h3 svg{width:34px;height:34px;fill:currentColor;flex:none}
 .grid{display:grid;gap:30px;margin-top:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:start}
 .card{position:relative;padding:24px;border-radius:22px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);transition:.35s}
 .card::before{content:"";position:absolute;inset:-1px;border-radius:22px;padding:2px;background:linear-gradient(135deg,var(--y),transparent 55%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.5;transition:.35s}
@@ -90,13 +99,13 @@ h3{display:flex;gap:12px;align-items:center;margin:0 0 14px;font-size:1.6rem}h3 
 .since{display:block;margin-top:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .count{display:flex;gap:12px;align-items:baseline}
-.digits{display:flex;align-self:center;font-size:4.6rem;font-weight:700;line-height:1;color:var(--y);font-variant-numeric:tabular-nums}
-.reel{display:block;width:.64em;height:1em;overflow:hidden}
+.digits{display:flex;align-self:center;--rh:1.3em;margin:calc((1em - var(--rh))/2) 0;font:700 4.6rem/1 'Space Grotesk',Gatilca,system-ui,sans-serif;color:var(--y);font-variant-numeric:tabular-nums}
+.reel{display:block;width:.7em;height:var(--rh);overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 26%,#000 74%,transparent);mask-image:linear-gradient(transparent,#000 26%,#000 74%,transparent)}
 .reel>span{display:block}
-.reel i{display:block;height:1em;line-height:1;text-align:center;font-style:normal}
+.reel i{display:block;height:var(--rh);line-height:var(--rh);text-align:center;font-style:normal}
 .unit{font-size:1.3rem;opacity:.75}
 .since small{display:block;margin-top:6px;font-size:.8rem;opacity:.55}
-.in .reel>span{transform:translateY(calc(var(--n)*-1em));transition:transform calc(2s + var(--j)*.35s) cubic-bezier(.15,.75,.2,1) .35s}
+.in .reel>span{transform:translateY(calc(var(--n)*var(--rh)*-1));transition:transform calc(2s + var(--j)*.35s) cubic-bezier(.15,.75,.2,1) .35s}
 @media(prefers-reduced-motion:reduce){.in .reel>span{transition:none}}
 /* reveal */
 .pop{opacity:0}.pop.in{opacity:1;animation:pop .65s cubic-bezier(.2,1.5,.35,1) backwards;animation-delay:var(--d,0s)}
@@ -156,7 +165,7 @@ h1.out .ch{animation:riseout .5s cubic-bezier(.6,0,.8,.4) forwards;animation-del
   <a href="https://qhibi.github.io/Doritillion-"><img src="assets/dori.png" alt="">Doritillion</a>
   <a href="https://qhibi.github.io/Chess-Review"><svg viewBox="0 0 45 45"><path d="M22.500 9a6.500 6.500 0 0 0-4.300 11.400C15.300 22 13 25 13 29c0 2 1 3.500 2 4.500-3 1-5 3.500-5 6.500h25c0-3-2-5.500-5-6.500 1-1 2-2.500 2-4.500 0-4-2.300-7-5.200-8.600A6.500 6.500 0 0 0 22.500 9z"/></svg>Chess Review</a>
 </div>
-<div id="dock"><canvas id="viz"></canvas><div id="song"><div id="now"></div><b>Yume wo Tabanete 夢を束ねて</b><span>Kessoku Band</span></div></div>
+<div id="dock"><canvas id="viz"></canvas><div id="song"><div id="now" role="button" tabindex="0" aria-label="Open lyrics"></div><b>Yume wo Tabanete 夢を束ねて</b><span>Kessoku Band</span></div></div>
 <div id="lyrics" aria-label="Lyrics"><div id="lscroll"></div></div>
 <main id="page"></main>
 <div id="tv"><i class="t"></i><i class="b"></i><i class="ln"></i><button id="pwr" aria-label="Turn on"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.300 6.800a8 8 0 1 0 11.400 0"/></svg></button></div>
@@ -174,7 +183,7 @@ h1.out .ch{animation:riseout .5s cubic-bezier(.6,0,.8,.4) forwards;animation-del
 print("I've been coding since 2021!")
 ```
 ### :music: Music
-I've been playing the acoustic for :since[2026-07-18]
+I've been playing the acoustic guitar for :since[2026-07-18]
 ![Bocchi and Kita in maid outfits](assets/maids.webp "Art by Farat irasut · #4020274|https://www.zerochan.net/4020274")
 In construction…
 ---
@@ -201,7 +210,7 @@ I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
 [00:46.97]Iki ga shiyasui kara
 [00:51.66]
 [00:52.45]Ikinagaraete shimau yo
-[00:57.18]Akaneiro ni somaru ano hibi ga
+[00:57.18]Akaneiro ni somaru ano HIBI ga
 [01:03.88]Itsuka kioku kara koboreochitemo
 [01:09.63]Kyou mo asu mo asatte mo kou shite
 [01:16.23]Kasaneta oto ni tada mi wo makaseteiyou yo
@@ -228,7 +237,7 @@ I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
 [02:11.02]
 [02:11.96]Nante ego wo waratte yo
 [02:16.60]
-[02:18.18]Akaneiro ni somaru ano hibi ga
+[02:18.18]Akaneiro ni somaru ano HIBI ga
 [02:20.38]
 [02:24.77]Itsuka kioku kara koboreochitemo
 [02:27.10]
@@ -244,7 +253,7 @@ I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
 [02:51.59]
 [02:53.94]Terechatte ienai ya
 [03:00.25]
-[03:28.30]Akaneiro ni somaru ano hibi ga
+[03:28.30]Akaneiro ni somaru ano HIBI ga
 [03:30.50]
 [03:34.90]Itsuka kioku kara koboreochitemo
 [03:37.23]
@@ -252,7 +261,7 @@ I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
 [03:43.31]
 [03:47.34]Kasaneta oto ni tada mi wo makasete
 [03:50.07]
-[03:53.37]Akaneiro ni somaru ano hibi ga
+[03:53.37]Akaneiro ni somaru ano HIBI ga
 [03:55.57]
 [03:59.69]Itsuka kioku kara koboreochitemo
 [04:02.02]
@@ -278,7 +287,7 @@ const CUE={clicks:[.39,1.17,1.95],build:2.73,reveal:3.49,duck:4}; // seconds, me
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 /* ---------- markdown ---------- */
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-const PY='<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2C7 2 7 4 7 4v2.500h5V7H5S2 6.700 2 12s3 5 3 5h2v-2.500S6.900 12 9.500 12h5S17 12 17 9.500V4S17.300 2 12 2z"/><path fill="#ffd21f" d="M12 22c5 0 5-2 5-2v-2.500h-5V17h7s3 .3 3-5-3-5-3-5h-2v2.500s.1 2.500-2.500 2.500h-5S7 12 7 14.500V20s-.3 2 5 2z"/></svg>';
+const PY='<svg viewBox="0 0 24 24"><path fill="#3776AB" d="M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05.24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15.58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34.08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09z"/><path fill="#FFD43B" d="M21.04 6.13l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73.21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01zm-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z"/></svg>';
 const KW={py:'def class return if elif else for while in import from as with try except raise lambda pass break continue and or not is None True False print',c:'int char void float double long short unsigned struct enum typedef static const return if else for while switch case break continue sizeof include define NULL',lua:'local function end if then else elseif for while do repeat until return nil true false and or not in print',rust:'fn let mut pub struct enum impl trait use mod match if else for while loop return self Self true false as const static println'};
 function hl(code,lang){
   const kw=new Set((KW[lang]||'').split(' ')),cm=lang==='py'?'#.*':lang==='lua'?'--.*':'\\/\\/.*';
@@ -288,7 +297,7 @@ function hl(code,lang){
       o+=m[1]?`<span class=c>${esc(m[0])}</span>`:m[2]?`<span class=s>${esc(m[0])}</span>`:m[3]?`<span class=n>${m[0]}</span>`:kw.has(m[0])?`<span class=k>${m[0]}</span>`:m[0]}
     return `<span class=ln style="--l:${i}">${o+esc(ln.slice(p))}</span>`}).join('');
 }
-const NOTE='<svg viewBox="0 0 24 24"><path fill="#ffd21f" d="M9 3v11.3A4 4 0 1 0 11 18V7h8v7.3a4 4 0 1 0 2 3.700V3z"/></svg>';
+const NOTE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!--!Font Awesome Free v7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.--><path d="M532 71C539.6 77.1 544 86.3 544 96L544 400C544 444.2 501 480 448 480C395 480 352 444.2 352 400C352 355.8 395 320 448 320C459.2 320 470 321.6 480 324.6L480 207.9L256 257.7L256 464C256 508.2 213 544 160 544C107 544 64 508.2 64 464C64 419.8 107 384 160 384C171.2 384 182 385.6 192 388.6L192 160C192 145 202.4 132 217.1 128.8L505.1 64.8C514.6 62.7 524.5 65 532.1 71.1z"/></svg>';
 function since(iso){
   const [y,m,d]=iso.split('-').map(Number),n=new Date(),Y0=n.getFullYear(),M0=n.getMonth(),D0=n.getDate();
   const days=Math.max(0,Math.round((Date.UTC(Y0,M0,D0)-Date.UTC(y,m-1,d))/864e5));
@@ -324,7 +333,7 @@ function parse(md){
 const page=$('#page');page.innerHTML=parse($('#md').textContent);
 /* big title: split into letters */
 const h1=$('h1');{let n=0;const words=h1.textContent.trim().split(/\s+/);
-  h1.innerHTML=words.map((w,k)=>`<span class="w${k===words.length-1?' y':''}">${[...w].map(c=>`<span class="ch" style="--i:${n++}">${c}</span>`).join('')}</span>`).join(' ')}
+  h1.innerHTML=words.map((w,k)=>`<span class="w${k===words.length-1?' y':''}">${[...w].map(c=>`<span class="ch" data-c="${c==='"'?'&quot;':c==='&'?'&amp;':c==='<'?'&lt;':c}" style="--i:${n++}">${c}</span>`).join('')}</span>`).join(' ')}
 $$('#hero>.copy>*:not(h1),#hero .fig,.panel h2,.card,.grid>.fig,.haz,.foot').forEach(e=>e.classList.add('pop'));
 $$('#hero .copy p,#hero .fig').forEach(e=>e.dataset.h=1);
 $$('.panel h2').forEach(e=>e.classList.add('pop'));
@@ -374,10 +383,12 @@ const LR=(()=>{const rows=[];$('#lrc').textContent.split('\n').forEach(l=>{const
 const NOW=$('#now'),LS=$('#lscroll'),LY_=$('#lyrics'),LB=$('#lyr');let lyOpen=false,lyK=-2,lyOn=-2,lyManual=0;
 LS.innerHTML=LR.map((r,i)=>`<div class="ll" data-i="${i}">${esc(r.x)}</div>`).join('');
 const LE=[...LS.children];
-LS.onclick=e=>{const l=e.target.closest('.ll');if(!l)return;au.currentTime=LR[+l.dataset.i].t;if(au.paused)au.play();lyManual=0};
 ['wheel','touchmove'].forEach(ev=>LS.addEventListener(ev,()=>lyManual=performance.now(),{passive:true}));
 function lyrics(open){lyOpen=open;LY_.classList.toggle('open',open);LB.setAttribute('aria-pressed',open);lyK=lyOn=-2;lyManual=0}
+LS.onclick=e=>{const l=e.target.closest('.ll');if(!l)return;au.currentTime=LR[+l.dataset.i].t;if(au.paused)au.play();lyManual=0};
 LB.onclick=()=>lyrics(!lyOpen);
+NOW.onclick=()=>lyrics(true);
+NOW.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();lyrics(true)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&lyOpen)lyrics(false)});
 let nowT='',nowTm;
 function nowLine(x){if(x===nowT)return;nowT=x;clearTimeout(nowTm);NOW.classList.remove('show');
@@ -428,6 +439,18 @@ function draw(){
   requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
 
+/* ---------- bi pride gradient on the title (once, after the intro) ---------- */
+function biFlag(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const cs=$$('h1 .ch'),txt=cs.map(c=>c.dataset.c).join(''),k=txt.toLowerCase().lastIndexOf('bi');
+  if(k<0)return;
+  const bi=cs.slice(k,k+2),f=bi[0],l=bi[1];
+  const hw=l.offsetLeft+l.offsetWidth-f.offsetLeft;
+  bi.forEach(c=>{c.style.setProperty('--hw',hw+'px');c.style.setProperty('--ox',(c.offsetLeft-f.offsetLeft)+'px');c.classList.add('bl','run')});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>bi.forEach(c=>c.classList.add('on'))));
+  setTimeout(()=>bi.forEach(c=>c.classList.remove('on')),2000);          /* fade back after 2s */
+  setTimeout(()=>bi.forEach(c=>c.classList.remove('run','bl')),3000);    /* then stop for good */
+}
 /* ---------- intro ---------- */
 const spot=$('#spot'),splash=$('#splash');let step=0,built=false,done=false,t0=0;
 function light(el,scale=.7){const b=el.getBoundingClientRect(),s=spot.style;
@@ -442,7 +465,7 @@ function reveal(){
   if(done)return;done=true;
   spot.style.opacity=0;setTimeout(()=>spot.remove(),800);
   document.body.classList.remove('lock');document.body.classList.add('live');
-  page.classList.add('shake');showHero('#hero .copy>*:not(h1)');
+  page.classList.add('shake');showHero('#hero .copy>*:not(h1)');setTimeout(biFlag,350);
   $$('.pop,h1').forEach(e=>io.observe(e));
   setTimeout(duck,CUE.duck*1000);
 }
