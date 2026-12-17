@@ -58,6 +58,10 @@ h1.in .ch{animation:rise .8s cubic-bezier(.2,1.5,.35,1) both;animation-delay:cal
 #hero p{font-size:clamp(1.2rem,3.4vw,1.7rem);margin:16px 0 0;padding:8px 18px;background:#000;border-left:4px solid var(--y);width:fit-content;max-width:100%;border-radius:0 14px 14px 0}
 .avatar{display:block;width:clamp(72px,min(20vw,13vh),128px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:6px 6px 0 var(--y);margin-bottom:16px}
 .fig{margin:0;border:2px solid #fff;border-radius:18px;overflow:hidden;background:#000;box-shadow:12px 12px 0 var(--y);transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s}
+.fig{position:relative}
+.fig figcaption{position:absolute;right:10px;bottom:10px;max-width:calc(100% - 20px);font-size:.72rem;line-height:1.3}
+.fig figcaption a{display:block;padding:5px 11px;border-radius:99px;background:rgba(0,0,0,.78);color:#fff;text-decoration:none;transition:.2s}
+.fig figcaption a:hover{background:var(--y);color:#000}
 .fig img{display:block;width:100%;height:100%;object-fit:cover;max-height:72vh}
 /* panels */
 .panel{margin-top:calc(2.4vw - var(--sl));padding:calc(var(--sl) + 36px) max(22px,calc((100% - 1100px)/2));background:#000;clip-path:polygon(0 0,100% var(--sl),100% 100%,0 calc(100% - var(--sl)))}
@@ -160,7 +164,7 @@ h1.out .ch{animation:riseout .5s cubic-bezier(.6,0,.8,.4) forwards;animation-del
 ![avatar](assets/pfp.jpg)
 # Hi, I’m Hibi!
 <p>Sending you bytes from the Philippines!</p>
-![Kessoku Band](assets/band.jpg)
+![Kessoku Band on a train](assets/train.webp "Art by Hayashi Kewi · #4029939|https://www.zerochan.net/4029939")
 ## Interests
 ### :py: Coding
 ```py
@@ -168,7 +172,7 @@ print("I've been coding since 2021!")
 ```
 ### :music: Music
 I've been playing the acoustic for :since[2026-07-18]
-![Kessoku Band, out for a stretch](assets/art.jpg)
+![Bocchi and Kita in maid outfits](assets/maids.webp "Art by Farat irasut · #4020274|https://www.zerochan.net/4020274")
 In construction…
 ---
 I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
@@ -299,7 +303,7 @@ function parse(md){
     if(l.trim()==='---'){S.push({foot:1,items:[]});i++;continue}
     if((m=l.match(/^(#{1,3}) (.*)/))){const n=m[1].length;if(n<3&&S.at(-1).items.some(x=>x.t!=='avatar'))S.push({items:[]});add('h'+n,`<h${n}>${inl(m[2])}</h${n}>`);i++;continue}
     if((m=l.match(/^!\[([^\]]*)\]\(([^)]+)\)/))&&m[1]==='avatar'){add('avatar',`<img class="avatar" src="${m[2]}" alt="Hibi">`);i++;continue}
-    if((m=l.match(/^!\[([^\]]*)\]\(([^)]+)\)/))){add('fig',`<figure class="fig tilt"><img src="${m[2]}" alt="${m[1]}" loading="lazy"></figure>`);i++;continue}
+    if((m=l.match(/^!\[([^\]]*)\]\(([^) ]+)(?: "([^"|]+)\|([^"]+)")?\)/))){add('fig',`<figure class="fig tilt"><img src="${m[2]}" alt="${m[1]}" loading="lazy">${m[3]?`<figcaption><a href="${m[4]}" target="_blank" rel="noopener">${m[3]}</a></figcaption>`:''}</figure>`);i++;continue}
     if(l.trim()===''){i++;continue}
     add(/construction/i.test(l)?'haz':'p',/construction/i.test(l)?`<div class="haz"><span>${inl(l)}</span></div>`:l.startsWith('<')?l:`<p>${inl(l)}</p>`);i++}
   return S.filter(s=>s.items.length).map(s=>{const it=s.items;
