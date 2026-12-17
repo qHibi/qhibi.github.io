@@ -27,7 +27,8 @@ body.lock{overflow:hidden;touch-action:none}
 body.live #dock{opacity:1;transform:none}
 #viz{display:block;width:100%;height:clamp(80px,18vh,190px)}
 #song{padding:4px 18px calc(12px + env(safe-area-inset-bottom,0px));text-align:center;line-height:1.3}
-#now{min-height:2.6em;display:flex;align-items:flex-end;justify-content:center;max-width:900px;margin:0 auto 6px;font-size:1.05rem;font-weight:700;color:#fff;text-wrap:balance}
+#now{min-height:2.6em;display:flex;align-items:flex-end;justify-content:center;max-width:900px;margin:0 auto 6px;font-size:.88rem;font-weight:700;color:#fff;text-wrap:balance;opacity:0;transition:opacity .35s ease}
+#now.show{opacity:1}
 body:has(#lyrics.open) #now{visibility:hidden}
 #song b{display:block;font-size:1.05rem}#song span{font-size:.85rem;opacity:.75}
 #prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;background:var(--y);transform:scaleX(var(--p,0));transform-origin:0 50%}
@@ -85,15 +86,17 @@ h3{display:flex;gap:12px;align-items:center;margin:0 0 14px;font-size:1.6rem}h3 
 .haz span{display:block;width:fit-content;margin:auto;padding:4px 28px;background:#000;font-weight:700;font-size:1.7rem;border-radius:99px}
 .foot{margin-top:calc(2.4vw - var(--sl));padding:calc(var(--sl) + 26px) max(22px,calc((100% - 1100px)/2)) calc(clamp(80px,18vh,190px) + 96px);background:#000;clip-path:polygon(0 0,100% var(--sl),100% 100%,0 100%);font-size:.85em}
 .foot p{margin:0;padding-left:14px;border-left:3px solid var(--y);opacity:.85}
-/* slot counter */
-.since{display:block;margin-top:8px;font-size:2rem;font-weight:700;line-height:1.2}
+/* day counter */
+.since{display:block;margin-top:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.unit{white-space:nowrap}
-.slot{display:inline-flex;gap:4px;vertical-align:middle}
-.reel{display:block;width:1.15em;height:1.5em;overflow:hidden;border-radius:10px;background:#000;border:2px solid var(--y);color:var(--y);box-sizing:content-box;box-shadow:inset 0 8px 10px -6px rgba(255,210,31,.45),inset 0 -8px 10px -6px rgba(255,210,31,.45)}
+.count{display:flex;gap:12px;align-items:baseline}
+.digits{display:flex;align-self:center;font-size:4.6rem;font-weight:700;line-height:1;color:var(--y);font-variant-numeric:tabular-nums}
+.reel{display:block;width:.64em;height:1em;overflow:hidden}
 .reel>span{display:block}
-.reel i{display:block;height:1.5em;line-height:1.5em;text-align:center;font-style:normal}
-.in .reel>span{transform:translateY(calc(var(--n)*-1.5em));transition:transform calc(2.2s + var(--j)*.4s) cubic-bezier(.15,.75,.2,1.04) .35s}
+.reel i{display:block;height:1em;line-height:1;text-align:center;font-style:normal}
+.unit{font-size:1.3rem;opacity:.75}
+.since small{display:block;margin-top:6px;font-size:.8rem;opacity:.55}
+.in .reel>span{transform:translateY(calc(var(--n)*-1em));transition:transform calc(2s + var(--j)*.35s) cubic-bezier(.15,.75,.2,1) .35s}
 @media(prefers-reduced-motion:reduce){.in .reel>span{transition:none}}
 /* reveal */
 .pop{opacity:0}.pop.in{opacity:1;animation:pop .65s cubic-bezier(.2,1.5,.35,1) backwards;animation-delay:var(--d,0s)}
@@ -287,12 +290,14 @@ function hl(code,lang){
 }
 const NOTE='<svg viewBox="0 0 24 24"><path fill="#ffd21f" d="M9 3v11.3A4 4 0 1 0 11 18V7h8v7.3a4 4 0 1 0 2 3.700V3z"/></svg>';
 function since(iso){
-  const [y,m,d]=iso.split('-').map(Number),n=new Date();
-  const t=Math.max(0,(n.getFullYear()-y)*12+n.getMonth()+1-m-(n.getDate()<d?1:0));
-  const part=(v,u)=>`<span class="unit"><span class="slot" aria-hidden="true">${[...String(v)].map((c,i)=>`<span class="reel" style="--n:${+c+20};--j:${i}"><span>${'0123456789'.repeat(3).split('').map(x=>`<i>${x}</i>`).join('')}</span></span>`).join('')}</span> ${u}${v===1?'':'s'}</span>`;
-  const Y=Math.floor(t/12),M=t%12,w=(v,u)=>`${v} ${u}${v===1?'':'s'}`;
-  const p=Y?(M?[[Y,'Year'],[M,'Month']]:[[Y,'Year']]):[[M,'Month']];
-  return `<span class="since"><span class="sr">${p.map(x=>w(...x)).join(' ')}</span><span aria-hidden="true">${p.map(x=>part(...x)).join(' ')}</span></span>`;
+  const [y,m,d]=iso.split('-').map(Number),n=new Date(),Y0=n.getFullYear(),M0=n.getMonth(),D0=n.getDate();
+  const days=Math.max(0,Math.round((Date.UTC(Y0,M0,D0)-Date.UTC(y,m-1,d))/864e5));
+  const at=k=>Date.UTC(y,m-1+k,Math.min(d,new Date(Date.UTC(y,m+k,0)).getUTCDate())),now=Date.UTC(Y0,M0,D0);
+  let t=Math.max(0,(Y0-y)*12+M0+1-m);if(t&&at(t)>now)t--;
+  const rest=Math.max(0,Math.round((now-at(t))/864e5)),w=(v,u)=>`${v} ${u}${v===1?'':'s'}`;
+  const human=[[Math.floor(t/12),'year'],[t%12,'month'],[rest,'day']].filter(x=>x[0]).map(x=>w(...x)).join(', ')||'0 days';
+  const reels=[...String(days)].map((c,i)=>`<span class="reel" style="--n:${+c+20};--j:${i}"><span>${'0123456789'.repeat(3).split('').map(x=>`<i>${x}</i>`).join('')}</span></span>`).join('');
+  return `<span class="since"><span class="sr">${w(days,'day')}</span><span class="count" aria-hidden="true"><span class="digits">${reels}</span><span class="unit">day${days===1?'':'s'}</span></span><small>${human}</small></span>`;
 }
 const inl=s=>s.replace(/:py:/g,PY).replace(/:music:/g,NOTE).replace(/:since\[([\d-]+)\]/g,(_,x)=>since(x)).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2">$1</a>');
 function parse(md){
@@ -327,9 +332,15 @@ $$('.panel h2').forEach(e=>e.classList.add('pop'));
 /* ---------- scroll reveal (staggered) ---------- */
 let batch=0,bt;
 /* enter on the way in, play the same pop in reverse on the way out */
-const io=new IntersectionObserver(es=>es.forEach(e=>{const t=e.target,on=e.intersectionRatio>=.12,isIn=t.classList.contains('in');
-  if(on&&!isIn){t.style.setProperty('--d',(batch++*.1)+'s');t.classList.remove('out');t.classList.add('in');clearTimeout(bt);bt=setTimeout(()=>batch=0,150)}
-  else if(!on&&isIn){t.style.setProperty('--d','0s');t.classList.remove('in');t.classList.add('out')}}),{threshold:[0,.12]});
+const io=(()=>{const els=new Set();let q=0;
+  function check(){q=0;const vh=innerHeight;
+    for(const t of els){let y=-scrollY;for(let e=t;e;e=e.offsetParent)y+=e.offsetTop;
+      const h=t.offsetHeight,vis=Math.min(y+h,vh)-Math.max(y,0),on=h>0&&vis>=.12*Math.min(h,vh),isIn=t.classList.contains('in');
+      if(on&&!isIn){t.style.setProperty('--d',(batch++*.1)+'s');t.classList.remove('out');t.classList.add('in');clearTimeout(bt);bt=setTimeout(()=>batch=0,150)}
+      else if(!on&&isIn){t.style.setProperty('--d','0s');t.classList.remove('in');t.classList.add('out')}}}
+  const ask=()=>{q||(q=requestAnimationFrame(check))};
+  addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);new ResizeObserver(ask).observe(page);
+  return{observe(e){els.add(e);ask()}}})();
 function showHero(sel){$$(sel).forEach((e,k)=>{e.style.setProperty('--d',k*.12+'s');e.classList.add('in')})}
 
 /* ---------- interaction ---------- */
@@ -368,10 +379,13 @@ LS.onclick=e=>{const l=e.target.closest('.ll');if(!l)return;au.currentTime=LR[+l
 function lyrics(open){lyOpen=open;LY_.classList.toggle('open',open);LB.setAttribute('aria-pressed',open);lyK=lyOn=-2;lyManual=0}
 LB.onclick=()=>lyrics(!lyOpen);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&lyOpen)lyrics(false)});
+let nowT='',nowTm;
+function nowLine(x){if(x===nowT)return;nowT=x;clearTimeout(nowTm);NOW.classList.remove('show');
+  if(x)nowTm=setTimeout(()=>{NOW.textContent=x;NOW.classList.add('show')},NOW.textContent?350:0)}
 function lyrTick(t){
   let lo=0,hi=LR.length-1,k=-1;while(lo<=hi){const m=(lo+hi)>>1;if(LR[m].t<=t){k=m;lo=m+1}else hi=m-1}
   const on=k>=0&&t<LR[k].e?k:-1;
-  if(k!==lyK||on!==lyOn){lyK=k;lyOn=on;LE.forEach((el,i)=>{el.classList.toggle('on',i===on);el.classList.toggle('past',i<k||(i===k&&on<0));});NOW.textContent=on>=0?LR[on].x:'';
+  if(k!==lyK||on!==lyOn){lyK=k;lyOn=on;LE.forEach((el,i)=>{el.classList.toggle('on',i===on);el.classList.toggle('past',i<k||(i===k&&on<0));});nowLine(on>=0?LR[on].x:'');
     const el=LE[Math.max(0,k)];if(lyOpen&&el&&performance.now()-lyManual>3500)LS.scrollTo({top:el.offsetTop-(LS.clientHeight*.4-el.offsetHeight/2),behavior:'smooth'})}
 }
 
