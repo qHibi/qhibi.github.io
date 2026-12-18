@@ -128,12 +128,21 @@ body.live .gr:hover,body.live .gr:focus-visible{animation:jigh .3s ease-in-out i
 .bk{transform:rotateX(180deg);background:var(--c)}
 .c-g{--c:var(--wg)}.c-y{--c:var(--wy)}.c-x{--c:var(--wx)}
 .in .tile:not(.e) .fl{transform:rotateX(180deg);transition:transform .6s ease var(--fd)}
-.in .tile:not(.e){animation:tpop .14s ease-out backwards;animation-delay:var(--td)}
-.in .tile.solved{animation:tpop .14s ease-out backwards var(--td),hop .5s ease var(--wd)}
-@keyframes tpop{from{opacity:0;transform:scale(.8)}}
+.in .tile:not(.e) .fr{animation:ftype .16s ease-out backwards;animation-delay:var(--td)}
+.in .tile.solved{animation:hop .5s ease var(--wd)}
+@keyframes ftype{from{color:transparent;border-color:#3a3a3c}50%{transform:scale(1.1)}}
+@keyframes rs{from{transform:translate(-1px,0) rotate(-3deg)}to{transform:translate(1px,-1px) rotate(3deg)}}
+.wr.rf{cursor:help}
+@media(hover:hover){.wr.rf:hover .tile{animation:rs .26s ease-in-out infinite alternate;animation-delay:calc(var(--c)*-.05s)}}
+.wr.rf.on .tile,.wr.rf:focus-visible .tile{animation:rs .26s ease-in-out infinite alternate;animation-delay:calc(var(--c)*-.05s)}
+.wr.rf:focus-visible{outline-offset:3px}
+#ref{position:fixed;left:0;top:0;z-index:40;display:flex;gap:12px;align-items:center;max-width:min(300px,calc(100vw - 20px));padding:10px 16px 10px 10px;border-radius:14px;background:#000;border:2px solid var(--y);box-shadow:4px 4px 0 var(--y);pointer-events:none;opacity:0;transition:opacity .15s}
+#ref.show{opacity:1}
+#ref img{display:block;height:84px;width:auto;max-width:120px;border-radius:8px;flex:none}
+#ref div{min-width:0}#ref b{display:block;font-size:1rem;line-height:1.2}#ref span{display:block;margin-top:4px;font-size:.8rem;opacity:.7}
 @keyframes hop{40%{transform:translateY(-.4em)}}
 @media(min-width:1150px){.card.wide{grid-column:span 2;display:grid;grid-template-columns:1fr auto;column-gap:40px;align-items:start}.card.wide>.wd{grid-column:2;grid-row:1/span 4;margin-top:0;width:290px}.card.wide>:not(.wd){grid-column:1}.grid>.fig{grid-row:span 2}}
-@media(prefers-reduced-motion:reduce){.in .tile .fl{transition:none}}
+@media(prefers-reduced-motion:reduce){.in .tile .fl{transition:none}.wr.rf .tile{animation:none!important}}
 /* reveal */
 .pop{opacity:0}.pop.in{opacity:1;animation:pop .65s cubic-bezier(.2,1.5,.35,1) backwards;animation-delay:var(--d,0s)}
 @keyframes fo{from{opacity:0}}
@@ -214,7 +223,7 @@ I've been playing the acoustic guitar for :since[2026-07-18]
 ![Bocchi and Kita in maid outfits](assets/maids.webp "Art by Farat irasut · #4020274|https://www.zerochan.net/4020274")
 ### :wd: Wordle
 My best streak is :streak[53]
-:board[COLOR xXxxx,DREAM xxyxx,UNITE xygxg,SHINE ggggg]
+:board[COLOR,DREAM,UNITE,SHINE]
 In construction…
 ---
 I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
@@ -331,15 +340,24 @@ const NOTE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!--!F
 const WI='<svg viewBox="0 0 24 24"><rect x="2.500" y="2.500" width="8.500" height="8.500" rx="1.500" fill="#538d4e"/><rect x="13" y="2.500" width="8.500" height="8.500" rx="1.500" fill="#b59f3b"/><rect x="2.500" y="13" width="8.500" height="8.500" rx="1.500" fill="#787c7e"/><rect x="13" y="13" width="8.500" height="8.500" rx="1.500" fill="#538d4e"/></svg>';
 const reelsOf=n=>[...String(n)].map((c,i)=>`<span class="reel" style="--n:${+c+20};--j:${i}"><span>${'0123456789'.repeat(3).split('').map(x=>`<i>${x}</i>`).join('')}</span></span>`).join('');
 function streak(n){return `<span class="since"><span class="sr">${n} days</span><span class="count" aria-hidden="true"><span class="digits">${reelsOf(n)}</span><span class="unit">days</span></span></span>`}
+const RK={img:'assets/rekessoku.webp',album:'Re:Kessoku'},WW={img:'assets/wewill.webp',album:'We Will'};
+const REFS={COLOR:{song:'Me and the 3 Primary Colors',...RK},DREAM:{song:'Bundle Up Your Dreams',...WW},UNITE:{song:'Unite',...WW},SHINE:{song:'Shine as Usual',...RK}};
+/* real Wordle grading, repeated letters included: g green, y yellow, x gray */
+function grade(w,a){const k=[...w].map(()=>'x'),left={};
+  [...a].forEach((c,i)=>{if(w[i]===c)k[i]='g';else left[c]=(left[c]||0)+1});
+  [...w].forEach((c,i)=>{if(k[i]==='x'&&left[c]>0){k[i]='y';left[c]--}});
+  return k.join('')}
+/* wordle board: ":board[COLOR,DREAM,UNITE,SHINE]", the last word is the answer, colours are worked out */
 function board(spec){
-  const rows=spec.split(',').map(r=>r.trim().split(/\s+/)),last=rows.length-1,R=6,T=.5,STEP=1.5;let o='';
-  for(let r=0;r<R;r++){const g=rows[r];o+='<div class="wr">';
+  const words=spec.split(',').map(r=>r.trim().split(/\s+/)[0].toUpperCase()).filter(Boolean),ans=words.at(-1),R=6,T=.5,STEP=1.5;let o='';
+  for(let r=0;r<R;r++){const w=words[r],k=w&&grade(w,ans),d=w&&REFS[w];
+    o+=w&&d?`<div class="wr rf" data-w="${w}" tabindex="0" role="button" aria-label="${esc(w)}: ${esc(d.song)}, ${esc(d.album)}">`:'<div class="wr">';
     for(let c=0;c<5;c++){
-      if(!g){o+='<div class="tile e"><div class="fl"><b class="fr"></b></div></div>';continue}
-      const ch=g[0][c],k=g[1][c],win=r===last&&g[1]==='ggggg',t0=T+r*STEP,fd=(t0+.6+c*.28).toFixed(2);
-      o+=`<div class="tile${win?' solved':''}" style="--td:${(t0+c*.08).toFixed(2)}s;--fd:${fd}s;--wd:${(+fd+.6+c*.1).toFixed(2)}s"><div class="fl c-${k}"><b class="fr">${ch}</b><b class="bk">${ch}</b></div></div>`}
+      if(!w){o+='<div class="tile e"><div class="fl"><b class="fr"></b></div></div>';continue}
+      const win=r===words.length-1&&k==='ggggg',t0=T+r*STEP,fd=(t0+.6+c*.28).toFixed(2);
+      o+=`<div class="tile${win?' solved':''}" style="--c:${c};--td:${(t0+c*.08).toFixed(2)}s;--fd:${fd}s;--wd:${(+fd+.6+c*.1).toFixed(2)}s"><div class="fl c-${k[c]}"><b class="fr">${w[c]}</b><b class="bk" aria-hidden="true">${w[c]}</b></div></div>`}
     o+='</div>'}
-  return `<div class="wd" role="img" aria-label="Sample Wordle game: ${rows.map(r=>r[0]).join(', ')}">${o}</div>`}
+  return `<div class="wd" role="group" aria-label="Sample Wordle game: ${esc(words.join(', '))}">${o}</div>`}
 function since(iso){
   const [y,m,d]=iso.split('-').map(Number),n=new Date(),Y0=n.getFullYear(),M0=n.getMonth(),D0=n.getDate();
   const days=Math.max(0,Math.round((Date.UTC(Y0,M0,D0)-Date.UTC(y,m-1,d))/864e5));
@@ -503,6 +521,24 @@ $$('.gr').forEach(g=>{
   g.addEventListener('click',e=>{if(e.pointerType==='mouse')return;if(tipG===g)return hideTip();showTip(g);tipTm=setTimeout(hideTip,3000)})});
 addEventListener('pointerdown',e=>{if(!e.target.closest('.gr'))hideTip()});
 addEventListener('scroll',hideTip,{passive:true});
+/* ---------- wordle rows: the song behind each guess ---------- */
+const ref=document.createElement('div');ref.id='ref';ref.setAttribute('role','tooltip');document.body.append(ref);
+Object.values(REFS).forEach(d=>{new Image().src=d.img});
+let refR=null,refTm;
+function placeRef(r){const b=r.getBoundingClientRect(),w=ref.offsetWidth,h=ref.offsetHeight;
+  ref.style.left=Math.max(10,Math.min(innerWidth-w-10,b.left+b.width/2-w/2))+'px';
+  ref.style.top=(b.top-h-10<70?b.bottom+10:b.top-h-10)+'px'}
+function showRef(r){const d=REFS[r.dataset.w];if(!d)return;clearTimeout(refTm);if(refR&&refR!==r)refR.classList.remove('on');refR=r;
+  ref.innerHTML=`<img src="${d.img}" alt=""><div><b>${esc(d.song)}</b><span>${esc(d.album)} · Kessoku Band</span></div>`;
+  ref.classList.add('show');placeRef(r);ref.querySelector('img').onload=()=>refR===r&&placeRef(r)}
+function hideRef(){clearTimeout(refTm);if(refR)refR.classList.remove('on');refR=null;ref.classList.remove('show')}
+$$('.rf').forEach(r=>{
+  r.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showRef(r)});
+  r.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideRef()});
+  r.addEventListener('focus',()=>{if(r.matches(':focus-visible'))showRef(r)});r.addEventListener('blur',hideRef);
+  r.addEventListener('click',e=>{if(e.pointerType==='mouse')return;if(refR===r)return hideRef();showRef(r);r.classList.add('on');refTm=setTimeout(hideRef,4000)})});
+addEventListener('pointerdown',e=>{if(!e.target.closest('.rf'))hideRef()});
+addEventListener('scroll',hideRef,{passive:true});
 /* ---------- bi pride gradient on the title (once, after the intro) ---------- */
 function biFlag(){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
