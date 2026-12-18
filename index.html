@@ -214,7 +214,7 @@ I've been playing the acoustic guitar for :since[2026-07-18]
 ![Bocchi and Kita in maid outfits](assets/maids.webp "Art by Farat irasut · #4020274|https://www.zerochan.net/4020274")
 ### :wd: Wordle
 My best streak is :streak[53]
-:board[FLASH xxyxx,WRONG xgxxx,DREAM ggggg]
+:board[COLOR xXxxx,DREAM xxyxx,UNITE xygxg,SHINE ggggg]
 In construction…
 ---
 I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
@@ -331,7 +331,6 @@ const NOTE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!--!F
 const WI='<svg viewBox="0 0 24 24"><rect x="2.500" y="2.500" width="8.500" height="8.500" rx="1.500" fill="#538d4e"/><rect x="13" y="2.500" width="8.500" height="8.500" rx="1.500" fill="#b59f3b"/><rect x="2.500" y="13" width="8.500" height="8.500" rx="1.500" fill="#787c7e"/><rect x="13" y="13" width="8.500" height="8.500" rx="1.500" fill="#538d4e"/></svg>';
 const reelsOf=n=>[...String(n)].map((c,i)=>`<span class="reel" style="--n:${+c+20};--j:${i}"><span>${'0123456789'.repeat(3).split('').map(x=>`<i>${x}</i>`).join('')}</span></span>`).join('');
 function streak(n){return `<span class="since"><span class="sr">${n} days</span><span class="count" aria-hidden="true"><span class="digits">${reelsOf(n)}</span><span class="unit">days</span></span></span>`}
-/* wordle board: "FLASH xxyxx,WRONG xgxxx,DREAM ggggg" (g green, y yellow, x gray) */
 function board(spec){
   const rows=spec.split(',').map(r=>r.trim().split(/\s+/)),last=rows.length-1,R=6,T=.5,STEP=1.5;let o='';
   for(let r=0;r<R;r++){const g=rows[r];o+='<div class="wr">';
