@@ -12,6 +12,7 @@
 @font-face{font-family:Gatilca;src:url(assets/fonts/Gatilca-Regular.otf);font-weight:400}
 @font-face{font-family:Gatilca;src:url(assets/fonts/Gatilca-Bold.otf);font-weight:700}
 @font-face{font-family:'Cascadia Code';src:url(assets/fonts/CascadiaCode-Regular.ttf)}
+@font-face{font-family:'m6x11';src:url(assets/fonts/m6x11plus.ttf)}
 @property --r{syntax:'<length>';inherits:false;initial-value:0px}
 @property --x{syntax:'<length>';inherits:false;initial-value:50px}
 @property --yy{syntax:'<length>';inherits:false;initial-value:50px}
@@ -118,6 +119,7 @@ body.live .gr:hover,body.live .gr:focus-visible{animation:jigh .3s ease-in-out i
 @media(prefers-reduced-motion:reduce){body.live .gr,body.live .gr:hover,body.live .gr:focus-visible{animation:none}}
 /* wordle */
 .card.wide{display:block}
+.tiny{font-family: 'm6x11';font-size: 11px}
 .wd{display:grid;gap:6px;width:min(100%,290px);margin-top:18px;--wg:#538d4e;--wy:#b59f3b;--wx:#3a3a3c;font-family:'Space Grotesk',Gatilca,system-ui,sans-serif}
 .wr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .tile{aspect-ratio:1;perspective:520px}
@@ -224,6 +226,10 @@ I've been playing the acoustic guitar for :since[2026-07-18]
 ### :wd: Wordle
 My best streak is :streak[53]
 :board[COLOR,DREAM,UNITE,SHINE]
+
+### Balatro
+Balatro is one of my most played games.
+:balatro
 In construction…
 ---
 I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
@@ -368,6 +374,9 @@ function since(iso){
   const reels=reelsOf(days);
   return `<span class="since"><span class="sr">${w(days,'day')}</span><span class="count" aria-hidden="true"><span class="digits">${reels}</span><span class="unit">day${days===1?'':'s'}</span></span><small>${human}</small></span>`;
 }
+function balatro(){
+  return `<div id="joker-slot"></div><span class="tiny">m6x11 font by Daniel Linssen<br>Bocchi the rock sprites by Turpix (Modified by me)</span>`
+}
 const inl=s=>s.replace(/:py:/g,PY).replace(/:music:/g,NOTE).replace(/:since\[([\d-]+)\]/g,(_,x)=>since(x)).replace(/:streak\[(\d+)\]/g,(_,x)=>streak(x)).replace(/:wd:/g,WI).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2">$1</a>');
 function parse(md){
   const L=md.trim().split('\n'),S=[{items:[]}];let i=0;const add=(t,h)=>S.at(-1).items.push({t,h});
@@ -379,6 +388,8 @@ function parse(md){
     if((m=l.match(/^!\[([^\]]*)\]\(([^)]+)\)/))&&m[1]==='avatar'){add('avatar',`<img class="avatar" src="${m[2]}" alt="Hibi">`);i++;continue}
     if((m=l.match(/^!\[([^\]]*)\]\(([^) ]+)(?: "([^"|]+)\|([^"]+)")?\)/))){add('fig',`<figure class="fig tilt"><img src="${m[2]}" alt="${m[1]}" loading="lazy">${m[3]?`<figcaption><a href="${m[4]}" target="_blank" rel="noopener">${m[3]}</a></figcaption>`:''}</figure>`);i++;continue}
     if((m=l.match(/^:board\[(.*)\]\s*$/))){add('p',board(m[1]));i++;continue}
+    if(l.match(/^:balatro\s*$/)){add('p', balatro());i++;continue}
+    
     if(l.trim()===''){i++;continue}
     add(/construction/i.test(l)?'haz':'p',/construction/i.test(l)?`<div class="haz"><span>${inl(l)}</span></div>`:l.startsWith('<')?l:`<p>${inl(l)}</p>`);i++}
   return S.filter(s=>s.items.length).map(s=>{const it=s.items;
@@ -588,5 +599,6 @@ async function boot(){
 }
 addEventListener('load',()=>setTimeout(boot,700));
 </script>
+<script src="joker-slot.js"></script>
 </body>
 </html>
