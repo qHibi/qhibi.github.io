@@ -212,9 +212,9 @@ h1.out .ch{animation:riseout .5s cubic-bezier(.6,0,.8,.4) forwards;animation-del
 
 <script type="text/markdown" id="md">
 ![avatar](assets/pfp.jpg)
-# Hi, I’m Hibi!
+# Hi, I’m hibi!
 <p>Sending you bytes from the Philippines!</p>
-![Kessoku Band on a train](assets/train.webp "Art by Hayashi Kewi · #4029939|https://www.zerochan.net/4029939")
+![Kessoku Band on a train](assets/train.webp "Art by Hayashi Kewi • #4029939|https://www.zerochan.net/4029939")
 ## Interests
 ### :py: Coding
 ```py
@@ -222,7 +222,7 @@ print("I've been coding since 2021!")
 ```
 ### :music: Music
 I've been playing the acoustic guitar for :since[2026-07-18]
-![Bocchi and Kita in maid outfits](assets/maids.webp "Art by Farat irasut · #4020274|https://www.zerochan.net/4020274")
+![Bocchi and Kita in maid outfits](assets/maids.webp "Art by Farat irasut • #4020274|https://www.zerochan.net/4020274")
 ### :wd: Wordle
 My best streak is :streak[53]
 :board[COLOR,DREAM,UNITE,SHINE]
@@ -230,6 +230,12 @@ My best streak is :streak[53]
 ### Balatro
 Balatro is one of my most played games.
 :balatro
+
+## My best girls
+![Bocchi](assets/bocchi.jpg "Art by Ooho0216 • #4494504|https://www.zerochan.net/4494504")
+
+![Azusa](assets/azusa.jpg "Art by Ishiyuki00 • #3659053|https://www.zerochan.net/3659053")
+![Subaru Awa](assets/subaru-awa.jpg "Live wallpaper|https://livewallpapers4free.com/subaru-awa-girls-band-cry-skyline-dreams/")
 In construction…
 ---
 I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
@@ -407,7 +413,7 @@ const page=$('#page');page.innerHTML=parse($('#md').textContent);
 const h1=$('h1');{let n=0,gi=0;const words=h1.textContent.trim().split(/\s+/);
   const chs=c=>`<span class="ch" data-c="${c==='"'?'&quot;':c==='&'?'&amp;':c==='<'?'&lt;':c}" style="--i:${n++}">${c}</span>`;
   h1.innerHTML=words.map((w,k)=>{const lw=w.toLowerCase(),sp=[...w].map(chs),G={};
-    if(lw.startsWith('hi'))G[0]='hi';const b=lw.indexOf('bi');if(b>=0)G[b]='bi';
+    if(w.startsWith('hi'))G[0]='hi';const b=lw.indexOf('bi');if(b>=0)G[b]='bi';
     let o='';for(let q=0;q<sp.length;q++){if(G[q]){o+=`<span class="gr" data-g="${G[q]}" style="--sd:${(gi++*.45).toFixed(2)}s">${sp[q]}${sp[q+1]}</span>`;q++}else o+=sp[q]}
     return `<span class="w${k===words.length-1?' y':''}">${o}</span>`}).join(' ')}
 $$('#hero>.copy>*:not(h1),#hero .fig,.panel h2,.card,.grid>.fig,.haz,.foot').forEach(e=>e.classList.add('pop'));
