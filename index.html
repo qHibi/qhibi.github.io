@@ -107,6 +107,33 @@ h3{display:flex;gap:12px;align-items:center;margin:0 0 14px;font-size:1.6rem}h3 
 .since small{display:block;margin-top:6px;font-size:.8rem;opacity:.55}
 .in .reel>span{transform:translateY(calc(var(--n)*var(--rh)*-1));transition:transform calc(2s + var(--j)*.35s) cubic-bezier(.15,.75,.2,1) .35s}
 @media(prefers-reduced-motion:reduce){.in .reel>span{transition:none}}
+/* title letters */
+.gr{display:inline-block;position:relative;pointer-events:none}
+body.live .gr{pointer-events:auto;cursor:help;animation:jig 2.8s ease-in-out infinite;animation-delay:var(--sd,0s)}
+@keyframes jig{0%,22%,100%{transform:none}3%{transform:translate(-.025em,.015em) rotate(-5deg)}6%{transform:translate(.025em,-.01em) rotate(5deg)}9%{transform:translate(-.02em,.01em) rotate(-4deg)}12%{transform:translate(.02em,0) rotate(3deg)}16%{transform:rotate(-1.5deg)}}
+body.live .gr:hover,body.live .gr:focus-visible{animation:jigh .3s ease-in-out infinite alternate}
+@keyframes jigh{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+#tip{position:fixed;left:0;top:0;z-index:40;padding:8px 14px;border-radius:12px;background:#000;border:2px solid var(--y);box-shadow:4px 4px 0 var(--y);font:700 1rem/1.2 Gatilca,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+#tip.show{opacity:1}#tip b{color:var(--y)}
+@media(prefers-reduced-motion:reduce){body.live .gr,body.live .gr:hover,body.live .gr:focus-visible{animation:none}}
+/* wordle */
+.card.wide{display:block}
+.wd{display:grid;gap:6px;width:min(100%,290px);margin-top:18px;--wg:#538d4e;--wy:#b59f3b;--wx:#3a3a3c;font-family:'Space Grotesk',Gatilca,system-ui,sans-serif}
+.wr{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tile{aspect-ratio:1;perspective:520px}
+.fl{position:relative;width:100%;height:100%;transform-style:preserve-3d}
+.fr,.bk{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-weight:700;font-size:clamp(1.5rem,7vw,2rem);line-height:1;text-transform:uppercase;color:#fff;border-radius:2px}
+.fr{border:2px solid #565758}
+.e .fr{border-color:#3a3a3c}
+.bk{transform:rotateX(180deg);background:var(--c)}
+.c-g{--c:var(--wg)}.c-y{--c:var(--wy)}.c-x{--c:var(--wx)}
+.in .tile:not(.e) .fl{transform:rotateX(180deg);transition:transform .6s ease var(--fd)}
+.in .tile:not(.e){animation:tpop .14s ease-out backwards;animation-delay:var(--td)}
+.in .tile.solved{animation:tpop .14s ease-out backwards var(--td),hop .5s ease var(--wd)}
+@keyframes tpop{from{opacity:0;transform:scale(.8)}}
+@keyframes hop{40%{transform:translateY(-.4em)}}
+@media(min-width:1150px){.card.wide{grid-column:span 2;display:grid;grid-template-columns:1fr auto;column-gap:40px;align-items:start}.card.wide>.wd{grid-column:2;grid-row:1/span 4;margin-top:0;width:290px}.card.wide>:not(.wd){grid-column:1}.grid>.fig{grid-row:span 2}}
+@media(prefers-reduced-motion:reduce){.in .tile .fl{transition:none}}
 /* reveal */
 .pop{opacity:0}.pop.in{opacity:1;animation:pop .65s cubic-bezier(.2,1.5,.35,1) backwards;animation-delay:var(--d,0s)}
 @keyframes fo{from{opacity:0}}
@@ -185,6 +212,9 @@ print("I've been coding since 2021!")
 ### :music: Music
 I've been playing the acoustic guitar for :since[2026-07-18]
 ![Bocchi and Kita in maid outfits](assets/maids.webp "Art by Farat irasut · #4020274|https://www.zerochan.net/4020274")
+### :wd: Wordle
+My best streak is :streak[53]
+:board[FLASH xxyxx,WRONG xgxxx,DREAM ggggg]
 In construction…
 ---
 I am not affiliated with Aki Hamazi’s work, Cloverworks, or Aniplex Inc.
@@ -298,6 +328,19 @@ function hl(code,lang){
     return `<span class=ln style="--l:${i}">${o+esc(ln.slice(p))}</span>`}).join('');
 }
 const NOTE='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><!--!Font Awesome Free v7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.--><path d="M532 71C539.6 77.1 544 86.3 544 96L544 400C544 444.2 501 480 448 480C395 480 352 444.2 352 400C352 355.8 395 320 448 320C459.2 320 470 321.6 480 324.6L480 207.9L256 257.7L256 464C256 508.2 213 544 160 544C107 544 64 508.2 64 464C64 419.8 107 384 160 384C171.2 384 182 385.6 192 388.6L192 160C192 145 202.4 132 217.1 128.8L505.1 64.8C514.6 62.7 524.5 65 532.1 71.1z"/></svg>';
+const WI='<svg viewBox="0 0 24 24"><rect x="2.500" y="2.500" width="8.500" height="8.500" rx="1.500" fill="#538d4e"/><rect x="13" y="2.500" width="8.500" height="8.500" rx="1.500" fill="#b59f3b"/><rect x="2.500" y="13" width="8.500" height="8.500" rx="1.500" fill="#787c7e"/><rect x="13" y="13" width="8.500" height="8.500" rx="1.500" fill="#538d4e"/></svg>';
+const reelsOf=n=>[...String(n)].map((c,i)=>`<span class="reel" style="--n:${+c+20};--j:${i}"><span>${'0123456789'.repeat(3).split('').map(x=>`<i>${x}</i>`).join('')}</span></span>`).join('');
+function streak(n){return `<span class="since"><span class="sr">${n} days</span><span class="count" aria-hidden="true"><span class="digits">${reelsOf(n)}</span><span class="unit">days</span></span></span>`}
+/* wordle board: "FLASH xxyxx,WRONG xgxxx,DREAM ggggg" (g green, y yellow, x gray) */
+function board(spec){
+  const rows=spec.split(',').map(r=>r.trim().split(/\s+/)),last=rows.length-1,R=6,T=.5,STEP=1.5;let o='';
+  for(let r=0;r<R;r++){const g=rows[r];o+='<div class="wr">';
+    for(let c=0;c<5;c++){
+      if(!g){o+='<div class="tile e"><div class="fl"><b class="fr"></b></div></div>';continue}
+      const ch=g[0][c],k=g[1][c],win=r===last&&g[1]==='ggggg',t0=T+r*STEP,fd=(t0+.6+c*.28).toFixed(2);
+      o+=`<div class="tile${win?' solved':''}" style="--td:${(t0+c*.08).toFixed(2)}s;--fd:${fd}s;--wd:${(+fd+.6+c*.1).toFixed(2)}s"><div class="fl c-${k}"><b class="fr">${ch}</b><b class="bk">${ch}</b></div></div>`}
+    o+='</div>'}
+  return `<div class="wd" role="img" aria-label="Sample Wordle game: ${rows.map(r=>r[0]).join(', ')}">${o}</div>`}
 function since(iso){
   const [y,m,d]=iso.split('-').map(Number),n=new Date(),Y0=n.getFullYear(),M0=n.getMonth(),D0=n.getDate();
   const days=Math.max(0,Math.round((Date.UTC(Y0,M0,D0)-Date.UTC(y,m-1,d))/864e5));
@@ -305,10 +348,10 @@ function since(iso){
   let t=Math.max(0,(Y0-y)*12+M0+1-m);if(t&&at(t)>now)t--;
   const rest=Math.max(0,Math.round((now-at(t))/864e5)),w=(v,u)=>`${v} ${u}${v===1?'':'s'}`;
   const human=[[Math.floor(t/12),'year'],[t%12,'month'],[rest,'day']].filter(x=>x[0]).map(x=>w(...x)).join(', ')||'0 days';
-  const reels=[...String(days)].map((c,i)=>`<span class="reel" style="--n:${+c+20};--j:${i}"><span>${'0123456789'.repeat(3).split('').map(x=>`<i>${x}</i>`).join('')}</span></span>`).join('');
+  const reels=reelsOf(days);
   return `<span class="since"><span class="sr">${w(days,'day')}</span><span class="count" aria-hidden="true"><span class="digits">${reels}</span><span class="unit">day${days===1?'':'s'}</span></span><small>${human}</small></span>`;
 }
-const inl=s=>s.replace(/:py:/g,PY).replace(/:music:/g,NOTE).replace(/:since\[([\d-]+)\]/g,(_,x)=>since(x)).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2">$1</a>');
+const inl=s=>s.replace(/:py:/g,PY).replace(/:music:/g,NOTE).replace(/:since\[([\d-]+)\]/g,(_,x)=>since(x)).replace(/:streak\[(\d+)\]/g,(_,x)=>streak(x)).replace(/:wd:/g,WI).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2">$1</a>');
 function parse(md){
   const L=md.trim().split('\n'),S=[{items:[]}];let i=0;const add=(t,h)=>S.at(-1).items.push({t,h});
   while(i<L.length){const l=L[i];let m;
@@ -318,6 +361,7 @@ function parse(md){
     if((m=l.match(/^(#{1,3}) (.*)/))){const n=m[1].length;if(n<3&&S.at(-1).items.some(x=>x.t!=='avatar'))S.push({items:[]});add('h'+n,`<h${n}>${inl(m[2])}</h${n}>`);i++;continue}
     if((m=l.match(/^!\[([^\]]*)\]\(([^)]+)\)/))&&m[1]==='avatar'){add('avatar',`<img class="avatar" src="${m[2]}" alt="Hibi">`);i++;continue}
     if((m=l.match(/^!\[([^\]]*)\]\(([^) ]+)(?: "([^"|]+)\|([^"]+)")?\)/))){add('fig',`<figure class="fig tilt"><img src="${m[2]}" alt="${m[1]}" loading="lazy">${m[3]?`<figcaption><a href="${m[4]}" target="_blank" rel="noopener">${m[3]}</a></figcaption>`:''}</figure>`);i++;continue}
+    if((m=l.match(/^:board\[(.*)\]\s*$/))){add('p',board(m[1]));i++;continue}
     if(l.trim()===''){i++;continue}
     add(/construction/i.test(l)?'haz':'p',/construction/i.test(l)?`<div class="haz"><span>${inl(l)}</span></div>`:l.startsWith('<')?l:`<p>${inl(l)}</p>`);i++}
   return S.filter(s=>s.items.length).map(s=>{const it=s.items;
@@ -328,12 +372,16 @@ function parse(md){
       if(x.t==='h2')head+=x.h;else if(x.t==='h3'){card=[x.h];grid.push(card)}
       else if(x.t==='fig'){card=null;grid.push(x.h)}
       else if(card&&(x.t==='code'||x.t==='p'))card.push(x.h);else rest+=x.h}
-    return `<section class="panel">${head}<div class="grid">${grid.map(g=>Array.isArray(g)?`<div class="card">${g.join('')}</div>`:g).join('')}</div>${rest}</section>`}).join('');
+    return `<section class="panel">${head}<div class="grid">${grid.map(g=>Array.isArray(g)?`<div class="card${g.some(h=>h.includes('class="wd"'))?' wide':''}">${g.join('')}</div>`:g).join('')}</div>${rest}</section>`}).join('');
 }
 const page=$('#page');page.innerHTML=parse($('#md').textContent);
 /* big title: split into letters */
-const h1=$('h1');{let n=0;const words=h1.textContent.trim().split(/\s+/);
-  h1.innerHTML=words.map((w,k)=>`<span class="w${k===words.length-1?' y':''}">${[...w].map(c=>`<span class="ch" data-c="${c==='"'?'&quot;':c==='&'?'&amp;':c==='<'?'&lt;':c}" style="--i:${n++}">${c}</span>`).join('')}</span>`).join(' ')}
+const h1=$('h1');{let n=0,gi=0;const words=h1.textContent.trim().split(/\s+/);
+  const chs=c=>`<span class="ch" data-c="${c==='"'?'&quot;':c==='&'?'&amp;':c==='<'?'&lt;':c}" style="--i:${n++}">${c}</span>`;
+  h1.innerHTML=words.map((w,k)=>{const lw=w.toLowerCase(),sp=[...w].map(chs),G={};
+    if(lw.startsWith('hi'))G[0]='hi';const b=lw.indexOf('bi');if(b>=0)G[b]='bi';
+    let o='';for(let q=0;q<sp.length;q++){if(G[q]){o+=`<span class="gr" data-g="${G[q]}" style="--sd:${(gi++*.45).toFixed(2)}s">${sp[q]}${sp[q+1]}</span>`;q++}else o+=sp[q]}
+    return `<span class="w${k===words.length-1?' y':''}">${o}</span>`}).join(' ')}
 $$('#hero>.copy>*:not(h1),#hero .fig,.panel h2,.card,.grid>.fig,.haz,.foot').forEach(e=>e.classList.add('pop'));
 $$('#hero .copy p,#hero .fig').forEach(e=>e.dataset.h=1);
 $$('.panel h2').forEach(e=>e.classList.add('pop'));
@@ -439,6 +487,23 @@ function draw(){
   requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
 
+/* ---------- title letters: what they stand for ---------- */
+const TIPS={hi:'Hi = <b>Hi</b>tori Bocchi',bi:'Bi = Hitori <b>B</b>occh<b>i</b>'};
+const tip=document.createElement('div');tip.id='tip';tip.setAttribute('role','tooltip');document.body.append(tip);
+let tipG=null,tipTm;
+function showTip(g){clearTimeout(tipTm);tipG=g;tip.innerHTML=TIPS[g.dataset.g];tip.classList.add('show');
+  const b=g.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.max(10,Math.min(innerWidth-w-10,b.left+b.width/2-w/2))+'px';
+  tip.style.top=(b.top-h-12<70?b.bottom+12:b.top-h-12)+'px'}
+function hideTip(){clearTimeout(tipTm);tipG=null;tip.classList.remove('show')}
+$$('.gr').forEach(g=>{
+  g.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showTip(g)});
+  g.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideTip()});
+  g.addEventListener('focus',()=>{if(g.matches(':focus-visible'))showTip(g)});
+  g.addEventListener('blur',hideTip);
+  g.addEventListener('click',e=>{if(e.pointerType==='mouse')return;if(tipG===g)return hideTip();showTip(g);tipTm=setTimeout(hideTip,3000)})});
+addEventListener('pointerdown',e=>{if(!e.target.closest('.gr'))hideTip()});
+addEventListener('scroll',hideTip,{passive:true});
 /* ---------- bi pride gradient on the title (once, after the intro) ---------- */
 function biFlag(){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -465,7 +530,7 @@ function reveal(){
   if(done)return;done=true;
   spot.style.opacity=0;setTimeout(()=>spot.remove(),800);
   document.body.classList.remove('lock');document.body.classList.add('live');
-  page.classList.add('shake');showHero('#hero .copy>*:not(h1)');setTimeout(biFlag,350);
+  page.classList.add('shake');showHero('#hero .copy>*:not(h1)');setTimeout(biFlag,350);$$('.gr').forEach(g=>g.tabIndex=0);
   $$('.pop,h1').forEach(e=>io.observe(e));
   setTimeout(duck,CUE.duck*1000);
 }
