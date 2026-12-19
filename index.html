@@ -36,7 +36,7 @@ body.live #dock{opacity:1;transform:none}
 #now.show{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 body:has(#lyrics.open) #now{visibility:hidden}
 #song b{display:block;font-size:1.05rem}#song span{font-size:.85rem;opacity:.75}
-#prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;background:var(--y);transform:scaleX(var(--p,0));transform-origin:0 50%}
+#prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;background:var(--y);transform:scaleX(0);will-change:transform;transform-origin:0 50%}
 #page.shake{animation:shake .7s}
 @keyframes shake{0%,100%{transform:none}12%{transform:translate(-16px,8px) rotate(-.4deg)}28%{transform:translate(14px,-10px) rotate(.4deg)}44%{transform:translate(-10px,-6px)}60%{transform:translate(8px,9px)}80%{transform:translate(-4px,2px)}}
 #mania-slot{contain:layout paint;max-width:520px;margin:6px auto 0;border-radius:14px;overflow:hidden;background:#06080b;border:1px solid rgba(255,255,255,.18)}
@@ -49,8 +49,8 @@ nav button,nav a.ic{all:unset;box-sizing:border-box;width:42px;height:42px;displ
 nav button[aria-pressed=true]{background:var(--y);color:#000}
 @media(hover:hover){nav button:hover,nav a.ic:hover{background:var(--y);color:#000;transform:rotate(8deg) scale(1.08)}}
 nav svg{width:22px;height:22px;fill:currentColor}
-#menu{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));right:12px;z-index:19;width:min(300px,calc(100vw - 24px));padding:10px;border-radius:18px;background:rgba(0,0,0,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);opacity:0;transform:translateY(-10px) scale(.96);transform-origin:top right;pointer-events:none;transition:.25s}
-#menu.open{opacity:1;transform:none;pointer-events:auto}
+#menu{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));right:12px;z-index:19;width:min(300px,calc(100vw - 24px));padding:10px;border-radius:18px;background:rgba(0,0,0,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.2);opacity:0;transform:translateY(-10px) scale(.96);transform-origin:top right;visibility:hidden;pointer-events:none;transition:.25s}
+#menu.open{opacity:1;transform:none;visibility:visible;pointer-events:auto}
 #menu a{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:12px;color:#fff;text-decoration:none;font-weight:700;transition:.2s}
 #menu a:hover{background:var(--y);color:#000;transform:translateX(5px)}
 #menu img,#menu svg{width:30px;height:30px;object-fit:contain;fill:currentColor;image-rendering:pixelated}
@@ -161,8 +161,8 @@ h1.out .ch{animation:riseout .5s cubic-bezier(.6,0,.8,.4) forwards;animation-del
 @keyframes riseout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(.7em) rotate(10deg) scale(.6)}}
 @keyframes pop{from{opacity:0;transform:translateY(34px) scale(.9)}to{opacity:1;transform:none}}
 /* lyrics */
-#lyrics{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .45s}
-#lyrics.open{opacity:1;pointer-events:auto}
+#lyrics{position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s,visibility .45s}
+#lyrics.open{opacity:1;visibility:visible;pointer-events:auto}
 #lscroll{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:36vh 24px 44vh;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent 6%,#000 24%,#000 68%,transparent 92%);mask-image:linear-gradient(transparent 6%,#000 24%,#000 68%,transparent 92%)}
 #lscroll::-webkit-scrollbar{display:none}
 .ll{max-width:900px;margin:0 auto;padding:10px 0;font-size:clamp(1.7rem,6.2vw,3rem);font-weight:700;line-height:1.2;color:rgba(255,255,255,.3);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -446,7 +446,7 @@ function showHero(sel){$$(sel).forEach((e,k)=>{e.style.setProperty('--d',k*.12+'
 const menu=$('#menu'),bur=$('#burger');
 bur.onclick=()=>bur.setAttribute('aria-expanded',menu.classList.toggle('open'));
 document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!bur.contains(e.target))menu.classList.remove('open')});
-addEventListener('scroll',()=>{const m=document.documentElement.scrollHeight-innerHeight;document.documentElement.style.setProperty('--sy',scrollY);document.documentElement.style.setProperty('--p',m>0?scrollY/m:0)},{passive:true});
+addEventListener('scroll',()=>{const m=document.documentElement.scrollHeight-innerHeight;$('#prog').style.transform='scaleX('+(m>0?scrollY/m:0)+')'},{passive:true});
 if(matchMedia('(hover:hover)').matches){$$('.tilt').forEach(f=>{f.onpointermove=e=>{const b=f.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;f.style.setProperty('--ry',x*14+'deg');f.style.setProperty('--rx',-y*14+'deg')};f.onpointerleave=()=>{f.style.setProperty('--rx','0deg');f.style.setProperty('--ry','0deg')}})}
 
 /* ---------- audio (volume through a gain node so iOS can duck too) ---------- */
