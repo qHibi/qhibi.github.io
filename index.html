@@ -38,8 +38,7 @@ body:has(#lyrics.open) #now{visibility:hidden}
 #prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;background:var(--y);transform:scaleX(var(--p,0));transform-origin:0 50%}
 #page.shake{animation:shake .7s}
 @keyframes shake{0%,100%{transform:none}12%{transform:translate(-16px,8px) rotate(-.4deg)}28%{transform:translate(14px,-10px) rotate(.4deg)}44%{transform:translate(-10px,-6px)}60%{transform:translate(8px,9px)}80%{transform:translate(-4px,2px)}}
-#gdwave{mix-blend-mode:normal}
-#mania-slot{margin-top:6px;border-radius:14px;overflow:hidden;background:linear-gradient(#10151c,#05070a);border:1px solid rgba(255,255,255,.18)}
+#mania-slot{max-width:520px;margin:6px auto 0;border-radius:14px;overflow:hidden;background:#06080b;border:1px solid rgba(255,255,255,.18)}
 .mania-cv{display:block;width:100%;height:clamp(300px,52vh,420px);touch-action:pan-y}
 /* nav */
 nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:9px 18px;padding-top:calc(9px + env(safe-area-inset-top,0px));background:rgba(0,0,0,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.14)}
@@ -235,7 +234,7 @@ Balatro is one of my most played games.
 :balatro
 
 ### osu!mania
-I play 4K. This is an autoplay of the song in the background.
+7K is my main mode. Here's my chart of the song in the background, on autoplay.
 :mania
 
 ## My best girls
@@ -414,7 +413,7 @@ function parse(md){
       if(x.t==='h2')head+=x.h;else if(x.t==='h3'){card=[x.h];grid.push(card)}
       else if(x.t==='fig'){card=null;grid.push(x.h)}
       else if(card&&(x.t==='code'||x.t==='p'))card.push(x.h);else rest+=x.h}
-    return `<section class="panel">${head}<div class="grid">${grid.map(g=>Array.isArray(g)?`<div class="card${g.some(h=>h.includes('class="wd"'))?' wide':''}">${g.join('')}</div>`:g).join('')}</div>${rest}</section>`}).join('');
+    return `<section class="panel">${head}<div class="grid">${grid.map(g=>Array.isArray(g)?`<div class="card${g.some(h=>h.includes('class="wd"')||h.includes('id="mania-slot"'))?' wide':''}">${g.join('')}</div>`:g).join('')}</div>${rest}</section>`}).join('');
 }
 const page=$('#page');page.innerHTML=parse($('#md').textContent);
 /* big title: split into letters */

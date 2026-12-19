@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000">
-<title>4K chart editor</title>
+<title>Chart editor</title>
 <style>
 :root{--y:#ffd21f;--bg:#07090d;--pn:#12161d;--ln:rgba(255,255,255,.16)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -43,7 +43,7 @@ footer{background:var(--pn);border-top:1px solid var(--ln);padding:6px 8px calc(
 <body>
 <div id="app">
   <header>
-    <b>4K chart editor</b>
+    <b>Chart editor</b>
     <button id="tPan" title="Drag to scroll through the song">✥ Pan</button>
     <button id="tNote" class="on" title="Tap to place, drag up/down for a long note">● Note</button>
     <button id="tErase" title="Tap a note to delete it">⌫ Erase</button>
@@ -56,6 +56,7 @@ footer{background:var(--pn);border-top:1px solid var(--ln);padding:6px 8px calc(
     <aside id="side">
       <h4>File</h4>
       <div class="row"><button id="load" style="flex:1">Open JSON</button><button id="save" class="pri" style="flex:1">Save JSON</button></div>
+      <div class="row"><button id="osu" style="flex:1">Import .osu (mania)</button></div>
       <div class="row"><button id="copy" style="flex:1">Copy JSON</button><button id="dflt" style="flex:1">Load site chart</button></div>
       <div class="row"><button id="aud" style="flex:1">Choose audio file…</button></div>
       <div class="row"><label>Title</label><input type="text" id="title" style="width:150px"></div>
@@ -71,7 +72,7 @@ footer{background:var(--pn);border-top:1px solid var(--ln);padding:6px 8px calc(
       <div class="row"><label>Metronome</label><input type="checkbox" id="mt"></div>
       <h4>Stats</h4>
       <div id="stats" class="hint" style="margin-top:0"></div>
-      <div class="hint">Desktop: wheel = scroll, Space = play, ←/→ = step by one snap, Shift+←/→ = one beat, 1-4 = place on lane at playhead, right-click = erase, Ctrl+Z / Ctrl+Y.<br>Touch: use Pan to scroll, Note to place (drag a long way for a hold), Erase to delete. Long notes are dragged up (later in time).</div>
+      <div class="hint">Desktop: wheel = scroll, Space = play, ←/→ = step by one snap, Shift+←/→ = one beat, number keys = place on that lane at the playhead, right-click = erase, Ctrl+Z / Ctrl+Y.<br>Touch: use Pan to scroll, Note to place (drag a long way for a hold), Erase to delete. Long notes are dragged up (later in time).</div>
     </aside>
   </div>
   <footer>
@@ -87,12 +88,15 @@ footer{background:var(--pn);border-top:1px solid var(--ln);padding:6px 8px calc(
 </div>
 <div id="toast"></div>
 <input type="file" id="fJson" accept=".json,application/json" hidden>
+<input type="file" id="fOsu" accept=".osu,text/plain" hidden>
 <input type="file" id="fAud" accept="audio/*" hidden>
 <script>
 const $=s=>document.querySelector(s);
-const KEYS=4;
+let KEYS=7;
+const LC=['#ffffff','#4da3ff','#ffffff','#ffd21f','#ffffff','#4da3ff','#ffffff'];   // white blue white yellow white blue white
+const laneCol=l=>KEYS===7?LC[l]:(l%2?'#4da3ff':'#ffffff');
 /* ---------------- state ---------------- */
-let chart={version:1,title:'Untitled',artist:'',keys:4,audio:'assets/yume.mp3',bpm:[{t:0,bpm:120}],notes:[]};   // notes: [ms,lane] or [ms,lane,endMs]
+let chart={version:1,title:'Untitled',artist:'',keys:7,audio:'assets/yume.mp3',bpm:[{t:0,bpm:120}],notes:[]};   // notes: [ms,lane] or [ms,lane,endMs]
 let hist=[],fut=[];
 const snapshot=()=>JSON.stringify(chart.notes);
 function commit(){hist.push(snapshot());if(hist.length>200)hist.shift();fut=[];dirty()}
@@ -144,7 +148,7 @@ function fit(){const d=Math.min(devicePixelRatio||1,2),r=cv.getBoundingClientRec
 addEventListener('resize',fit);new ResizeObserver(fit).observe(cv);fit();
 let tool='note';
 const pxms=()=>+$('#zoom').value;                 // pixels per ms
-const geo=()=>{const pw=Math.min(W-16,Math.max(220,H*.62),520),px=(W-pw)/2,lw=pw/KEYS,nowY=H*.78;return{pw,px,lw,nowY}};
+const geo=()=>{const pw=Math.min(W-16,KEYS*72),px=(W-pw)/2,lw=pw/KEYS,nowY=H*.78;return{pw,px,lw,nowY}};
 const yOf=(t,tn,g)=>g.nowY-(t-tn)*pxms();
 const tOf=(y,tn,g)=>tn+(g.nowY-y)/pxms();
 const laneOf=(x,g)=>Math.max(0,Math.min(KEYS-1,Math.floor((x-g.px)/g.lw)));
@@ -179,8 +183,10 @@ function draw(){
   for(const n of chart.notes){
     const tm=n[0],te=n[2]||tm;if(te<tBot-50||tm>tTop+50)continue;
     const x=g.px+n[1]*g.lw+g.lw/2,y=yOf(tm,t,g);
-    if(n[2]){const ye=yOf(te,t,g);cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.roundRect(x-r*.6,ye,r*1.2,y-ye,r*.6);cx.fill()}
-    cx.beginPath();cx.arc(x,y,r,0,6.2832);cx.fillStyle='#fff';cx.fill();cx.lineWidth=2;cx.strokeStyle=n[2]?'#8fc7ff':'#9ab';cx.stroke();
+    const c=laneCol(n[1]);
+    if(n[2]){const ye=yOf(te,t,g);cx.globalAlpha=.6;cx.fillStyle=c;cx.fillRect(x-r*.55,ye,r*1.1,y-ye);cx.globalAlpha=1;
+      cx.beginPath();cx.arc(x,ye,r*.55,0,6.2832);cx.fillStyle=c;cx.fill()}
+    cx.beginPath();cx.arc(x,y,r,0,6.2832);cx.fillStyle=c;cx.fill();if(n[2]){cx.lineWidth=3;cx.strokeStyle='#000';cx.stroke()}
   }
   /* ghost / drag preview */
   if(drag&&drag.mode==='place'){drawNote(drag.lane,drag.t0,drag.t1,.6,t,g)}
@@ -195,9 +201,9 @@ function draw(){
   $('#time').textContent=fmt(t)+'  ·  '+segAt(t).bpm+' BPM';
   if(!seeking)$('#seek').value=Math.floor(t);
 }
-function drawNote(l,t0,t1,al,t,g){const x=g.px+l*g.lw+g.lw/2,y=yOf(t0,t,g),r=g.lw*.4;cx.globalAlpha=al;
-  if(t1>t0){const ye=yOf(t1,t,g);cx.fillStyle='#8fc7ff';cx.beginPath();cx.roundRect(x-r*.6,ye,r*1.2,y-ye,r*.6);cx.fill()}
-  cx.beginPath();cx.arc(x,y,r,0,6.2832);cx.fillStyle='#fff';cx.fill();cx.globalAlpha=1}
+function drawNote(l,t0,t1,al,t,g){const x=g.px+l*g.lw+g.lw/2,y=yOf(t0,t,g),r=g.lw*.4,c=laneCol(l);cx.globalAlpha=al;
+  if(t1>t0){const ye=yOf(t1,t,g);cx.fillStyle=c;cx.fillRect(x-r*.55,ye,r*1.1,y-ye)}
+  cx.beginPath();cx.arc(x,y,r,0,6.2832);cx.fillStyle=c;cx.fill();cx.globalAlpha=1}
 requestAnimationFrame(draw);
 
 /* ---------------- editing ---------------- */
@@ -257,7 +263,7 @@ addEventListener('keydown',e=>{
   else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();seek(stepSnap(getT(),k==='ArrowUp'?1:-1,e.shiftKey))}
   else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
   else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='y'){e.preventDefault();redo()}
-  else if('1234'.includes(k)&&k.length===1&&!e.ctrlKey){const l=+k-1,tt=snap(getT());const i=noteAt(l,tt);commit();if(i>=0)chart.notes.splice(i,1);else chart.notes.push([Math.round(tt),l]);dirty()}
+  else if(/^[1-9]$/.test(k)&&+k<=KEYS&&!e.ctrlKey){const l=+k-1,tt=snap(getT());const i=noteAt(l,tt);commit();if(i>=0)chart.notes.splice(i,1);else chart.notes.push([Math.round(tt),l]);dirty()}
 });
 
 /* ---------------- side panel: BPM list ---------------- */
@@ -283,11 +289,12 @@ $('#div').onchange=()=>{};
 function stats(){const n=chart.notes,l=n.filter(x=>x.length>2).length;$('#stats').textContent=`${n.length} notes · ${l} long · ${n.length-l} short`+(au.duration?` · ${(n.length/au.duration).toFixed(2)}/s`:'')}
 
 /* ---------------- files ---------------- */
-function clean(){const c=JSON.parse(JSON.stringify(chart));c.keys=4;c.version=1;c.bpm=tps().map(s=>({t:Math.round(s.t),bpm:+s.bpm}));
+function clean(){const c=JSON.parse(JSON.stringify(chart));c.keys=KEYS;c.version=1;c.bpm=tps().map(s=>({t:Math.round(s.t),bpm:+s.bpm}));
   c.notes=c.notes.map(n=>n[2]?[Math.round(n[0]),n[1],Math.round(n[2])]:[Math.round(n[0]),n[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);delete c.note;return c}
 function adopt(c,silent){
   if(!c||!Array.isArray(c.notes))throw Error('not a chart');
-  chart={version:1,title:c.title||'Untitled',artist:c.artist||'',keys:4,audio:c.audio||chart.audio,
+  KEYS=Math.max(1,Math.min(9,+c.keys||KEYS));
+  chart={version:1,title:c.title||'Untitled',artist:c.artist||'',keys:KEYS,audio:c.audio||chart.audio,
     bpm:Array.isArray(c.bpm)&&c.bpm.length?c.bpm.map(x=>({t:+x.t||0,bpm:+x.bpm||120})):[{t:0,bpm:120}],
     notes:c.notes.filter(n=>Array.isArray(n)&&n[1]>=0&&n[1]<KEYS).map(n=>n.length>2&&n[2]>n[0]?[+n[0],+n[1],+n[2]]:[+n[0],+n[1]])};
   hist=[];fut=[];$('#title').value=chart.title;renderTps();dirty();if(!silent)toast('Loaded '+chart.notes.length+' notes')}
@@ -297,6 +304,19 @@ $('#save').onclick=()=>{const b=new Blob([JSON.stringify(clean())],{type:'applic
   a.href=URL.createObjectURL(b);a.download=(chart.title||'chart').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()+'.chart.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Saved')};
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(clean()));toast('Copied JSON')}catch(e){toast('Copy blocked, use Save')}};
 $('#dflt').onclick=async()=>{try{adopt(await (await fetch('assets/yume.chart.json')).json());setAudio('assets/yume.mp3')}catch(e){toast('Could not load assets/yume.chart.json (open via a web server)')}};
+function parseOsu(text){
+  let sec='';const diff={},meta={},bpm=[],notes=[],raw=[];
+  for(const ln of text.split(/\r?\n/)){const l=ln.trim();if(!l||l.startsWith('//'))continue;
+    if(l[0]==='['&&l.endsWith(']')){sec=l.slice(1,-1);continue}
+    if((sec==='Difficulty'||sec==='Metadata')&&l.includes(':')){const i=l.indexOf(':');(sec==='Difficulty'?diff:meta)[l.slice(0,i).trim()]=l.slice(i+1).trim()}
+    else if(sec==='TimingPoints'){const p=l.split(',');if(p.length>=2&&(p.length<7||p[6]==='1'))bpm.push({t:Math.round(+p[0]),bpm:Math.round(60000/+p[1]*1000)/1000})}
+    else if(sec==='HitObjects'){const p=l.split(',');if(p.length<5)continue;const x=+p[0],t=+p[2],ty=+p[3];
+      if(ty&128){const e=parseInt((p[5]||'').split(':')[0]);if(isFinite(e))raw.push([t,x,e])}else if(ty&1)raw.push([t,x])}}
+  const keys=Math.round(+diff.CircleSize||4);
+  for(const o of raw){const lane=Math.min(keys-1,Math.floor(o[1]*keys/512));notes.push(o.length>2?[o[0],lane,o[2]]:[o[0],lane])}
+  return{keys,title:meta.TitleUnicode||meta.Title||'Untitled',artist:meta.Artist||'',bpm:bpm.length?bpm:[{t:0,bpm:120}],notes}}
+$('#osu').onclick=()=>$('#fOsu').click();
+$('#fOsu').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const c=parseOsu(await f.text());c.audio=chart.audio;adopt(c);toast(c.keys+'K · '+c.notes.length+' notes imported')}catch(x){toast('Could not read that .osu')}e.target.value=''};
 $('#aud').onclick=()=>$('#fAud').click();
 $('#fAud').onchange=e=>{const f=e.target.files[0];if(f){pause();setAudio(URL.createObjectURL(f));chart.audio=f.name;toast('Audio loaded')}};
 
