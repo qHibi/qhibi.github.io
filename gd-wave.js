@@ -1,10 +1,13 @@
-/* Geometry Dash waves that zigzag across the whole screen, in every direction.
-   Fixed to the viewport (own canvas above the page, below the nav), so scrolling never moves them. */
+/* Geometry Dash waves in the sky background.
+   They travel only left -> right or right -> left, zigzagging at 45 degrees, and sit in the background layer
+   (#sky). Scrolling the page moves them up with parallax, so they read as being far behind the page. */
 (() => {
   'use strict';
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const sky = document.getElementById('sky');
+  if (!sky || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
 
-  const SPEED = 1.32;                       // overall speed multiplier
+  const SPEED = 1.32;                       // time scale: 1.32x the original pace
+  const PARALLAX = .4;                      // wave layer scrolls at 40% of the page speed
   const BASE = new URL('./', document.currentScript ? document.currentScript.src : location.href).href;
   const sprite = new Image();
   sprite.src = BASE + 'assets/wave.png';
@@ -12,9 +15,9 @@
   const cv = document.createElement('canvas');
   cv.id = 'gdwave';
   cv.setAttribute('aria-hidden', 'true');
-  /* 100lvh keeps the size constant when the mobile address bar slides in and out while scrolling */
-  cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:10;pointer-events:none';
-  document.body.appendChild(cv);
+  /* 100lvh: stays the same size when the mobile address bar slides in and out while scrolling */
+  cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100vh;height:100lvh;pointer-events:none';
+  sky.appendChild(cv);
   const cx = cv.getContext('2d');
 
   let W = 0, H = 0, S = 1;
@@ -29,31 +32,25 @@
   addEventListener('resize', fit); addEventListener('orientationchange', fit); fit();
 
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const Q = Math.PI / 4;
-  const waves = [];
+  const Q = Math.SQRT1_2;                   // cos/sin of 45 degrees
   const MARGIN = 70;
+  const waves = [];
+  const scroll = () => (window.scrollY || document.documentElement.scrollTop || 0) * PARALLAX;
 
-  /* start just outside a random edge, aimed at a random point on screen, so travel goes any direction */
+  /* y values are in "layer" coordinates; the layer is drawn shifted up by the scroll offset */
   function spawn() {
-    const per = 2 * (W + H), p = Math.random() * per;
-    let x, y;
-    if (p < W) { x = p; y = -MARGIN; }
-    else if (p < W + H) { x = W + MARGIN; y = p - W; }
-    else if (p < 2 * W + H) { x = p - W - H; y = H + MARGIN; }
-    else { x = -MARGIN; y = p - 2 * W - H; }
-    const tx = rnd(.15, .85) * W, ty = rnd(.15, .85) * H;
-    const axis = Math.atan2(ty - y, tx - x);
+    const dir = Math.random() < .5 ? 1 : -1;
+    const bh = rnd(.1, .3) * H, cy = scroll() + rnd(.02, 1.0) * H, x = dir > 0 ? -MARGIN : W + MARGIN;
     waves.push({
-      axis, sign: Math.random() < .5 ? -1 : 1, x, y,
-      speed: rnd(300, 520) * (.85 + S * .15),
-      flipIn: rnd(.2, .8), life: rnd(6, 11), age: 0,
-      entered: false, leaving: false, done: false,
+      dir, sign: Math.random() < .5 ? -1 : 1, x, y: cy + rnd(-bh, bh) * .5,
+      cy, bh, drift: rnd(-25, 25),
+      speed: Math.min(620, Math.max(250, W / rnd(2.4, 3.8))) * (.85 + S * .15),
+      flipIn: rnd(.2, .8), done: false,
       len: Math.min(W, H) * rnd(.7, 1.1) + 120,
-      v: [{ x, y }, { x, y }],
+      v: [{ x, y: 0 }, { x, y: 0 }],
     });
+    const w = waves[waves.length - 1]; w.v[0].y = w.v[1].y = w.y;
   }
-
-  const heading = w => w.axis + w.sign * Q;
 
   function pathLen(v) { let s = 0; for (let i = 1; i < v.length; i++) s += Math.hypot(v[i].x - v[i - 1].x, v[i].y - v[i - 1].y); return s; }
   function trim(v, cut) {
@@ -67,29 +64,14 @@
   function update(w, dt) {
     dt *= SPEED;
     if (w.done) { trim(w.v, w.speed * dt); return; }
-    w.age += dt; w.flipIn -= dt;
-    if (w.age > w.life) w.leaving = true;
-    const inside = w.x > 0 && w.x < W && w.y > 0 && w.y < H;
-    if (inside) w.entered = true;
-
-    const a = heading(w), vx = Math.cos(a), vy = Math.sin(a), edge = 30 * S;
-    let turned = false;
-    if (w.entered && !w.leaving) {
-      /* reflect off the screen edges so it keeps zigzagging inside */
-      if ((w.x < edge && vx < 0) || (w.x > W - edge && vx > 0)) { w.axis = Math.PI - w.axis; w.sign = -w.sign; turned = true; }
-      else if ((w.y < edge && vy < 0) || (w.y > H - edge && vy > 0)) { w.axis = -w.axis; w.sign = -w.sign; turned = true; }
-    }
-    if (!turned && w.flipIn <= 0) {         // a click: flip between the two diagonals, drifting the axis a little
-      w.sign = -w.sign; w.axis += rnd(-.3, .3); w.flipIn = rnd(.2, .85); turned = true;
-    }
-    if (turned) w.v.push({ x: w.x, y: w.y });
-
-    const h = heading(w);
-    w.x += Math.cos(h) * w.speed * dt; w.y += Math.sin(h) * w.speed * dt;
+    w.flipIn -= dt; w.cy += w.drift * dt;
+    let flip = w.flipIn <= 0;
+    /* stay inside this wave's own band, like hitting a ceiling and floor */
+    if ((w.sign < 0 && w.y < w.cy - w.bh) || (w.sign > 0 && w.y > w.cy + w.bh)) flip = true;
+    if (flip) { w.sign = -w.sign; w.flipIn = rnd(.2, .85); w.v.push({ x: w.x, y: w.y }); }
+    w.x += w.dir * Q * w.speed * dt; w.y += w.sign * Q * w.speed * dt;
     const hd = w.v[w.v.length - 1]; hd.x = w.x; hd.y = w.y;
-
-    const o = MARGIN + 20;
-    if ((w.x < -o || w.x > W + o || w.y < -o || w.y > H + o) && (w.entered || w.age > 4)) w.done = true;
+    if ((w.dir > 0 && w.x > W + MARGIN) || (w.dir < 0 && w.x < -MARGIN)) w.done = true;
     const over = pathLen(w.v) - w.len; if (over > 0) trim(w.v, over);
   }
 
@@ -102,7 +84,7 @@
     cx.lineWidth = 4.5 * S; cx.strokeStyle = '#fff'; line(w.v);
     if (!w.done && sprite.complete && sprite.naturalWidth) {
       const sw = 44 * S, sh = sw * sprite.naturalHeight / sprite.naturalWidth;
-      cx.save(); cx.translate(w.x, w.y); cx.rotate(heading(w));
+      cx.save(); cx.translate(w.x, w.y); cx.rotate(Math.atan2(w.sign, w.dir));
       cx.drawImage(sprite, -sw * .62, -sh / 2, sw, sh);
       cx.restore();
     }
@@ -117,14 +99,17 @@
       started = true; nextSpawn = ts + 600;
     }
     if (document.hidden) return;
-    if (ts >= nextSpawn && waves.length < 3) { spawn(); nextSpawn = ts + rnd(1200, 3000); }
+    if (ts >= nextSpawn && waves.length < 4) { spawn(); nextSpawn = ts + rnd(1100, 2800); }
     if (!waves.length) { if (dirty) { cx.clearRect(0, 0, W, H); dirty = false; } return; }
     cx.clearRect(0, 0, W, H); dirty = true;
+    const off = scroll();
+    cx.save(); cx.translate(0, -off);
     for (let i = waves.length - 1; i >= 0; i--) {
       const w = waves[i]; update(w, dt);
       if (w.done && w.v.length < 2) { waves.splice(i, 1); continue; }
-      render(w);
+      if (w.y - off > -120 && w.y - off < H + 120 || w.v.some(p => p.y - off > -60 && p.y - off < H + 60)) render(w);
     }
+    cx.restore();
   }
   requestAnimationFrame(frame);
 })();

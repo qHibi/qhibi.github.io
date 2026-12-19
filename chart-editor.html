@@ -64,6 +64,9 @@ footer{background:var(--pn);border-top:1px solid var(--ln);padding:6px 8px calc(
       <div id="tps"></div>
       <div class="row"><button id="addTp" style="flex:1">+ BPM change at playhead</button></div>
       <div class="row"><button id="tapBpm" style="flex:1">Tap tempo</button><button id="setStart" style="flex:1">First beat = playhead</button></div>
+      <h4>Breaks</h4>
+      <div id="brs"></div>
+      <div class="row"><button id="addBr" style="flex:1">+ Break at playhead (4s)</button></div>
       <h4>Editing</h4>
       <div class="row"><label>Snap</label><select id="div"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select><span>/ beat</span></div>
       <div class="row"><label>Zoom</label><input type="range" id="zoom" min="0.08" max="0.9" step="0.01" value="0.3" style="flex:1"></div>
@@ -96,7 +99,7 @@ let KEYS=7;
 const LC=['#ffffff','#4da3ff','#ffffff','#ffd21f','#ffffff','#4da3ff','#ffffff'];   // white blue white yellow white blue white
 const laneCol=l=>KEYS===7?LC[l]:(l%2?'#4da3ff':'#ffffff');
 /* ---------------- state ---------------- */
-let chart={version:1,title:'Untitled',artist:'',keys:7,audio:'assets/yume.mp3',bpm:[{t:0,bpm:120}],notes:[]};   // notes: [ms,lane] or [ms,lane,endMs]
+let chart={version:1,title:'Untitled',artist:'',keys:7,audio:'assets/yume.mp3',bpm:[{t:0,bpm:120}],breaks:[],notes:[]};   // notes: [ms,lane] or [ms,lane,endMs]
 let hist=[],fut=[];
 const snapshot=()=>JSON.stringify(chart.notes);
 function commit(){hist.push(snapshot());if(hist.length>200)hist.shift();fut=[];dirty()}
@@ -176,6 +179,9 @@ function draw(){
   }
   /* timing point markers */
   for(const s of a){const y=yOf(s.t,t,g);if(y>-20&&y<H+20){cx.fillStyle='#ff5d73';cx.fillRect(g.px-6,y-1,g.pw+12,2);cx.font='700 11px system-ui';cx.textAlign='right';cx.fillText(s.bpm+' BPM',g.px-8,y-4)}}
+  /* breaks */
+  for(const b of chart.breaks){const y1=yOf(b[0],t,g),y2=yOf(b[1],t,g);if(y1<0||y2>H)continue;
+    cx.fillStyle='rgba(255,210,31,.12)';cx.fillRect(g.px,y2,g.pw,y1-y2);cx.fillStyle='#ffd21f';cx.font='700 11px system-ui';cx.textAlign='left';cx.fillText('BREAK',g.px+6,Math.min(H-4,Math.max(12,y1-6)))}
   /* lanes */
   cx.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<=KEYS;i++)cx.fillRect(g.px+i*g.lw-1,0,2,H);
   /* notes */
@@ -279,6 +285,18 @@ function renderTps(){
     del.onclick=()=>{if(chart.bpm.length>1){chart.bpm.splice(i,1);renderTps();dirty()}else toast('Need at least one BPM')};
     box.append(r)});
 }
+function renderBreaks(){
+  const box=$('#brs');box.innerHTML='';
+  chart.breaks.sort((a,b)=>a[0]-b[0]).forEach((b,i)=>{
+    const r=document.createElement('div');r.className='tp';
+    r.innerHTML=`<input type="number" step="1" value="${b[0]}" aria-label="break start ms"><input type="number" step="1" value="${b[1]}" aria-label="break end ms"><button title="Go there">⌖</button><button title="Delete">✕</button>`;
+    const [a,e,go,del]=r.children;
+    a.onchange=()=>{b[0]=Math.max(0,+a.value||0);dirty()};e.onchange=()=>{b[1]=Math.max(b[0]+1,+e.value||0);dirty()};
+    go.onclick=()=>seek(b[0]);del.onclick=()=>{chart.breaks.splice(i,1);renderBreaks();dirty()};
+    box.append(r)});
+  if(!chart.breaks.length)box.innerHTML='<div class="hint" style="margin:0">No breaks. The site widget shows a BREAK countdown during these.</div>';
+}
+$('#addBr').onclick=()=>{const t=Math.round(getT());chart.breaks.push([t,t+4000]);renderBreaks();dirty()};
 $('#addTp').onclick=()=>{const t=Math.round(snap(getT()));chart.bpm.push({t,bpm:segAt(t).bpm});renderTps();dirty()};
 $('#setStart').onclick=()=>{chart.bpm.sort((a,b)=>a.t-b.t);chart.bpm[0].t=Math.round(getT());renderTps();dirty()};
 let taps=[];
@@ -294,10 +312,10 @@ function clean(){const c=JSON.parse(JSON.stringify(chart));c.keys=KEYS;c.version
 function adopt(c,silent){
   if(!c||!Array.isArray(c.notes))throw Error('not a chart');
   KEYS=Math.max(1,Math.min(9,+c.keys||KEYS));
-  chart={version:1,title:c.title||'Untitled',artist:c.artist||'',keys:KEYS,audio:c.audio||chart.audio,
+  chart={version:1,breaks:Array.isArray(c.breaks)?c.breaks.map(b=>[+b[0],+b[1]]).filter(b=>b[1]>b[0]):[],title:c.title||'Untitled',artist:c.artist||'',keys:KEYS,audio:c.audio||chart.audio,
     bpm:Array.isArray(c.bpm)&&c.bpm.length?c.bpm.map(x=>({t:+x.t||0,bpm:+x.bpm||120})):[{t:0,bpm:120}],
     notes:c.notes.filter(n=>Array.isArray(n)&&n[1]>=0&&n[1]<KEYS).map(n=>n.length>2&&n[2]>n[0]?[+n[0],+n[1],+n[2]]:[+n[0],+n[1]])};
-  hist=[];fut=[];$('#title').value=chart.title;renderTps();dirty();if(!silent)toast('Loaded '+chart.notes.length+' notes')}
+  hist=[];fut=[];$('#title').value=chart.title;renderTps();renderBreaks();dirty();if(!silent)toast('Loaded '+chart.notes.length+' notes')}
 $('#load').onclick=()=>$('#fJson').click();
 $('#fJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{adopt(JSON.parse(await f.text()))}catch(x){toast('Could not read that file')}e.target.value=''};
 $('#save').onclick=()=>{const b=new Blob([JSON.stringify(clean())],{type:'application/json'}),a=document.createElement('a');
@@ -305,16 +323,17 @@ $('#save').onclick=()=>{const b=new Blob([JSON.stringify(clean())],{type:'applic
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(clean()));toast('Copied JSON')}catch(e){toast('Copy blocked, use Save')}};
 $('#dflt').onclick=async()=>{try{adopt(await (await fetch('assets/yume.chart.json')).json());setAudio('assets/yume.mp3')}catch(e){toast('Could not load assets/yume.chart.json (open via a web server)')}};
 function parseOsu(text){
-  let sec='';const diff={},meta={},bpm=[],notes=[],raw=[];
+  let sec='';const diff={},meta={},bpm=[],notes=[],raw=[],breaks=[];
   for(const ln of text.split(/\r?\n/)){const l=ln.trim();if(!l||l.startsWith('//'))continue;
     if(l[0]==='['&&l.endsWith(']')){sec=l.slice(1,-1);continue}
     if((sec==='Difficulty'||sec==='Metadata')&&l.includes(':')){const i=l.indexOf(':');(sec==='Difficulty'?diff:meta)[l.slice(0,i).trim()]=l.slice(i+1).trim()}
+    else if(sec==='Events'){const p=l.split(',');if((p[0]==='2'||p[0]==='Break')&&p.length>=3)breaks.push([+p[1],+p[2]])}
     else if(sec==='TimingPoints'){const p=l.split(',');if(p.length>=2&&(p.length<7||p[6]==='1'))bpm.push({t:Math.round(+p[0]),bpm:Math.round(60000/+p[1]*1000)/1000})}
     else if(sec==='HitObjects'){const p=l.split(',');if(p.length<5)continue;const x=+p[0],t=+p[2],ty=+p[3];
       if(ty&128){const e=parseInt((p[5]||'').split(':')[0]);if(isFinite(e))raw.push([t,x,e])}else if(ty&1)raw.push([t,x])}}
   const keys=Math.round(+diff.CircleSize||4);
   for(const o of raw){const lane=Math.min(keys-1,Math.floor(o[1]*keys/512));notes.push(o.length>2?[o[0],lane,o[2]]:[o[0],lane])}
-  return{keys,title:meta.TitleUnicode||meta.Title||'Untitled',artist:meta.Artist||'',bpm:bpm.length?bpm:[{t:0,bpm:120}],notes}}
+  return{keys,title:meta.TitleUnicode||meta.Title||'Untitled',artist:meta.Artist||'',bpm:bpm.length?bpm:[{t:0,bpm:120}],breaks,notes}}
 $('#osu').onclick=()=>$('#fOsu').click();
 $('#fOsu').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const c=parseOsu(await f.text());c.audio=chart.audio;adopt(c);toast(c.keys+'K · '+c.notes.length+' notes imported')}catch(x){toast('Could not read that .osu')}e.target.value=''};
 $('#aud').onclick=()=>$('#fAud').click();
@@ -323,9 +342,9 @@ $('#fAud').onchange=e=>{const f=e.target.files[0];if(f){pause();setAudio(URL.cre
 /* boot: restore the last draft, else try the site chart */
 (async()=>{
   try{const d=localStorage.getItem('chart-editor-draft');if(d){adopt(JSON.parse(d),true);toast('Restored your last draft');return}}catch(e){}
-  try{adopt(await (await fetch('assets/yume.chart.json')).json(),true)}catch(e){renderTps();stats()}
+  try{adopt(await (await fetch('assets/yume.chart.json')).json(),true)}catch(e){renderTps();renderBreaks();stats()}
 })();
-renderTps();stats();
+renderTps();renderBreaks();stats();
 if(innerWidth>900)$('#side').classList.add('open');
 </script>
 </body>
