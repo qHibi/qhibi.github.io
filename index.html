@@ -16,7 +16,7 @@
 @property --r{syntax:'<length>';inherits:false;initial-value:0px}
 @property --x{syntax:'<length>';inherits:false;initial-value:50px}
 @property --yy{syntax:'<length>';inherits:false;initial-value:50px}
-:root{--y:#ffd21f;--sl:7vw;--bass:0}
+:root{--y:#ffd21f;--sl:7vw;--bass:0;--vz:clamp(170px,calc(18vh + 90px),280px);--dk:calc(var(--vz) + env(safe-area-inset-bottom,0px))}
 *{box-sizing:border-box}
 ::selection{background:var(--y);color:#000}
 :focus-visible{outline:3px solid var(--y);outline-offset:3px}
@@ -29,10 +29,11 @@ body{background:transparent;position:relative;z-index:0;isolation:isolate}
 body.lock{overflow:hidden;touch-action:none}
 #dock{position:fixed;left:0;right:0;bottom:0;z-index:12;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.88) 62%,#000);opacity:0;transform:translateY(40px);transition:opacity 1.2s,transform 1.2s cubic-bezier(.2,1,.3,1)}
 body.live #dock{opacity:1;transform:none}
-#viz{display:block;width:100%;height:clamp(80px,18vh,190px)}
-#song{padding:4px 18px calc(12px + env(safe-area-inset-bottom,0px));text-align:center;line-height:1.3}
-#now{min-height:2.6em;display:flex;align-items:flex-end;justify-content:center;max-width:900px;margin:0 auto 6px;font-size:.88rem;font-weight:700;color:#fff;text-wrap:balance;opacity:0;transition:opacity .35s ease}
-#now.show{opacity:1;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#viz{display:block;width:100%;height:var(--vz)}
+/* the song text sits on top of the bars and inverts against them (white on black, black on white) */
+#song{position:absolute;left:0;right:0;bottom:0;padding:4px 18px calc(12px + env(safe-area-inset-bottom,0px));text-align:center;line-height:1.3;color:#fff;mix-blend-mode:difference}
+#now{min-height:2.6em;display:flex;align-items:flex-end;justify-content:center;max-width:900px;margin:0 auto 6px;font-size:.88rem;font-weight:700;color:#fff;text-wrap:balance;opacity:0}
+#now.show{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
 body:has(#lyrics.open) #now{visibility:hidden}
 #song b{display:block;font-size:1.05rem}#song span{font-size:.85rem;opacity:.75}
 #prog{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;background:var(--y);transform:scaleX(var(--p,0));transform-origin:0 50%}
@@ -54,7 +55,7 @@ nav svg{width:22px;height:22px;fill:currentColor}
 #menu a:hover{background:var(--y);color:#000;transform:translateX(5px)}
 #menu img,#menu svg{width:30px;height:30px;object-fit:contain;fill:currentColor;image-rendering:pixelated}
 /* hero */
-#hero{min-height:100svh;display:grid;align-items:center;gap:40px;padding:84px max(22px,calc((100% - 1150px)/2)) calc(clamp(80px,18vh,190px) + 84px)}
+#hero{min-height:100svh;display:grid;align-items:center;gap:40px;padding:84px max(22px,calc((100% - 1150px)/2)) var(--dk)}
 @media(min-width:900px){#hero{grid-template-columns:1.1fr .9fr}}
 h1{margin:0;word-spacing:-.12em;font-size:clamp(3rem,min(14vw,14.5vh),9rem);line-height:.95;font-weight:700}
 .w{display:inline-block;white-space:nowrap}
@@ -96,7 +97,7 @@ h3{display:flex;gap:12px;align-items:center;margin:0 0 14px;font-size:1.6rem}h3 
 .k{color:var(--y)}.s{color:#9fe3b0}.n{color:#ff9d6e}.c{color:#808080;font-style:italic}
 .haz{margin:56px 0 10px;transform:rotate(-1.5deg);padding:16px 0;background:repeating-linear-gradient(45deg,var(--y) 0 22px,#000 22px 44px);background-size:62.2px 62.2px}
 .haz span{display:block;width:fit-content;margin:auto;padding:4px 28px;background:#000;font-weight:700;font-size:1.7rem;border-radius:99px}
-.foot{margin-top:calc(2.4vw - var(--sl));padding:calc(var(--sl) + 26px) max(22px,calc((100% - 1100px)/2)) calc(clamp(80px,18vh,190px) + 96px);background:#000;clip-path:polygon(0 0,100% var(--sl),100% 100%,0 100%);font-size:.85em}
+.foot{margin-top:calc(2.4vw - var(--sl));padding:calc(var(--sl) + 26px) max(22px,calc((100% - 1100px)/2)) calc(var(--dk) + 12px);background:#000;clip-path:polygon(0 0,100% var(--sl),100% 100%,0 100%);font-size:.85em}
 .foot p{margin:0;padding-left:14px;border-left:3px solid var(--y);opacity:.85}
 /* day counter */
 .since{display:block;margin-top:6px}
@@ -167,7 +168,7 @@ h1.out .ch{animation:riseout .5s cubic-bezier(.6,0,.8,.4) forwards;animation-del
 .ll{max-width:900px;margin:0 auto;padding:10px 0;font-size:clamp(1.7rem,6.2vw,3rem);font-weight:700;line-height:1.2;color:rgba(255,255,255,.3);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ll:hover{color:rgba(255,255,255,.6)}
 .ll.past{color:rgba(255,255,255,.42)}
-.ll.on{color:#fff}
+.ll.on{color:rgba(255,255,255,calc(var(--b,.3) + (1 - var(--b,.3))*var(--a,1)))}
 /* tv off */
 #tv{position:fixed;inset:0;z-index:200;display:none}
 #tv .t,#tv .b{position:absolute;left:0;right:0;height:50.3%;background:#000}
@@ -479,14 +480,23 @@ LB.onclick=()=>lyrics(!lyOpen);
 NOW.onclick=()=>lyrics(true);
 NOW.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();lyrics(true)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&lyOpen)lyrics(false)});
-let nowT='',nowTm;
-function nowLine(x){if(x===nowT)return;nowT=x;clearTimeout(nowTm);NOW.classList.remove('show');
-  if(x)nowTm=setTimeout(()=>{NOW.textContent=x;NOW.classList.add('show')},NOW.textContent?350:0)}
+/* A line fades in over the first 15% of its length and out over the last 15% (never less than 45ms, never more
+   than 0.5s). The old version used a fixed 0.35s fade plus a fixed 0.35s wait, so ~1s lines barely showed. */
+const FADE=d=>Math.min(.5,Math.max(.045,d*.15));
+let nowA=-1,nowI=-2,panA=-1,panEl=null;
 function lyrTick(t){
   let lo=0,hi=LR.length-1,k=-1;while(lo<=hi){const m=(lo+hi)>>1;if(LR[m].t<=t){k=m;lo=m+1}else hi=m-1}
   const on=k>=0&&t<LR[k].e?k:-1;
-  if(k!==lyK||on!==lyOn){lyK=k;lyOn=on;LE.forEach((el,i)=>{el.classList.toggle('on',i===on);el.classList.toggle('past',i<k||(i===k&&on<0));});nowLine(on>=0?LR[on].x:'');
+  if(k!==lyK||on!==lyOn){lyK=k;lyOn=on;LE.forEach((el,i)=>{el.classList.toggle('on',i===on);el.classList.toggle('past',i<k||(i===k&&on<0));});panEl=null;
     const el=LE[Math.max(0,k)];if(lyOpen&&el&&performance.now()-lyManual>3500)LS.scrollTo({top:el.offsetTop-(LS.clientHeight*.4-el.offsetHeight/2),behavior:'smooth'})}
+  let a=0;
+  if(on>=0){
+    const r=LR[on],f=FADE(r.e-r.t),inn=t-r.t,out=r.e-t;
+    a=Math.max(0,Math.min(1,inn/f,out/f));
+    if(nowI!==on){NOW.textContent=r.x;nowI=on}
+    if(a!==panA||panEl!==LE[on]){panA=a;panEl=LE[on];panEl.style.setProperty('--a',a.toFixed(3));panEl.style.setProperty('--b',inn<out?'.3':'.42')}
+  }
+  if(a!==nowA&&(Math.abs(a-nowA)>.004||a===0||a===1)){nowA=a;NOW.style.opacity=a;NOW.classList.toggle('show',a>.05)}
 }
 
 /* ---------- tv-off finale ---------- */
@@ -517,9 +527,13 @@ const V=window.VIZ,D=Uint8Array.from(atob(V.data),c=>c.charCodeAt(0)),NB=V.bars,
 const cv=$('#viz'),cx=cv.getContext('2d'),cur=new Float32Array(NB);let W,HC;
 function fit(){const d=Math.min(devicePixelRatio||1,2),r=cv.getBoundingClientRect();W=r.width;HC=r.height;cv.width=W*d;cv.height=HC*d;cx.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();
+let lt=0,lp=0,la=-1;
+function smoothT(p){const a=au.currentTime,dt=lp?(p-lp)/1000:0;lp=p;
+  if(au.paused){lt=a;la=a;return lt}
+  lt+=dt*au.playbackRate;if(a!==la){la=a;const e=a-lt;if(Math.abs(e)>.12)lt=a;else lt+=e*.12}return lt}
 function draw(){
-  lyrTick(au.currentTime);
-  const f=((au.paused?0:au.currentTime)*V.fps)%FR,i=Math.floor(f),a=f-i,j=(i+1)%FR;
+  const T=smoothT(performance.now());lyrTick(T);
+  const f=((au.paused?0:T)*V.fps)%FR,i=Math.floor(f),a=f-i,j=(i+1)%FR;
   const N=W<600?32:64,g=NB/N,bw=W/N,gap=Math.max(2,bw*.3);
   cx.clearRect(0,0,W,HC);cx.fillStyle='rgba(255,255,255,.95)';
   for(let k=0;k<N;k++){let s=0;for(let m=0;m<g;m++){const b=k*g+m;s+=D[i*NB+b]*(1-a)+D[j*NB+b]*a}

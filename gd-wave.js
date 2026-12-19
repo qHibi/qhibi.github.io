@@ -1,55 +1,80 @@
 /* Geometry Dash waves in the sky background.
    They travel only left -> right or right -> left, zigzagging at 45 degrees, and sit in the background layer
-   (#sky). Scrolling the page moves them up with parallax, so they read as being far behind the page. */
+   (#sky). Scrolling moves them up with parallax so they read as being far behind the page.
+
+   Why the parallax is not done in JS: scrolling runs on the compositor, a script only hears about it a frame
+   later, so redrawing the waves from scrollY always trails the page ("delayed" look). Instead the waves live on a
+   tall canvas that never redraws because of scrolling, and the canvas is moved by a CSS scroll-driven animation
+   (compositor, in sync with the page). Browsers without it fall back to a scroll listener. */
 (() => {
   'use strict';
   const sky = document.getElementById('sky');
   if (!sky || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
 
   const SPEED = 1.32;                       // time scale: 1.32x the original pace
-  const PARALLAX = .4;                      // wave layer scrolls at 40% of the page speed
+  const PAR = .4;                           // wave layer scrolls at 40% of the page speed
   const BASE = new URL('./', document.currentScript ? document.currentScript.src : location.href).href;
   const sprite = new Image();
   sprite.src = BASE + 'assets/wave.png';
 
+  const native = !!(window.CSS && CSS.supports && CSS.supports('animation-timeline', 'scroll()'));
+  const st = document.createElement('style');
+  st.textContent = '#sky{overflow:hidden}#gdwave{position:absolute;left:0;top:0;width:100%;pointer-events:none;will-change:transform}'
+    + (native ? '@keyframes gdpar{to{transform:translate3d(0,calc(var(--wt,0px)*-1),0)}}#gdwave{animation:gdpar linear both;animation-timeline:scroll(root block)}' : '');
+  document.head.appendChild(st);
+
   const cv = document.createElement('canvas');
   cv.id = 'gdwave';
   cv.setAttribute('aria-hidden', 'true');
-  /* 100lvh: stays the same size when the mobile address bar slides in and out while scrolling */
-  cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100vh;height:100lvh;pointer-events:none';
   sky.appendChild(cv);
   const cx = cv.getContext('2d');
+  /* 100lvh: the tallest viewport, so the size does not change when the mobile address bar slides away */
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe);
 
-  let W = 0, H = 0, S = 1;
+  let W = 0, H = 0, CH = 0, TRAVEL = 0, K = 0, S = 1;
   function fit() {
-    const w = cv.clientWidth, h = cv.clientHeight;
-    if (!w || !h || (w === W && h === H)) return;
-    const d = Math.min(devicePixelRatio || 1, 2);
-    W = w; H = h; S = Math.min(1.15, Math.max(.7, Math.min(W, H) / 800));
-    cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+    const w = sky.clientWidth || innerWidth, h = probe.clientHeight || innerHeight;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - h);
+    const travel = Math.min(PAR * maxScroll, 1.2 * h);          // how far the layer moves over the whole page
+    const k = maxScroll ? travel / maxScroll : 0;
+    const ch = Math.round(h + travel);
+    K = k;
+    if (w === W && h === H && Math.abs(ch - CH) < 60) return;   // ignore tiny height changes
+    W = w; H = h; CH = ch; TRAVEL = travel; S = Math.min(1.15, Math.max(.7, Math.min(W, H) / 800));
+    let d = Math.min(devicePixelRatio || 1, 2);
+    while (d > 1 && W * d * CH * d > 8e6) d -= .25;              // keep the buffer a sane size
+    cv.style.height = CH + 'px'; cv.style.setProperty('--wt', TRAVEL + 'px');
+    cv.width = Math.round(W * d); cv.height = Math.round(CH * d);
     cx.setTransform(d, 0, 0, d, 0, 0);
+    shift();
   }
-  addEventListener('resize', fit); addEventListener('orientationchange', fit); fit();
+  function shift() { if (!native) cv.style.transform = 'translate3d(0,' + (-(window.scrollY || 0) * K).toFixed(2) + 'px,0)'; }
+  if (!native) addEventListener('scroll', shift, { passive: true });
+  let ft; const refit = () => { clearTimeout(ft); ft = setTimeout(fit, 150); };
+  addEventListener('resize', refit); addEventListener('orientationchange', refit); addEventListener('load', refit);
+  if ('ResizeObserver' in window) new ResizeObserver(refit).observe(document.body);
+  fit();
 
   const rnd = (a, b) => a + Math.random() * (b - a);
   const Q = Math.SQRT1_2;                   // cos/sin of 45 degrees
   const MARGIN = 70;
   const waves = [];
-  const scroll = () => (window.scrollY || document.documentElement.scrollTop || 0) * PARALLAX;
 
-  /* y values are in "layer" coordinates; the layer is drawn shifted up by the scroll offset */
+  /* y is in layer coordinates: at scroll s the visible window is [K*s, K*s + H] */
   function spawn() {
     const dir = Math.random() < .5 ? 1 : -1;
-    const bh = rnd(.1, .3) * H, cy = scroll() + rnd(.02, 1.0) * H, x = dir > 0 ? -MARGIN : W + MARGIN;
+    const bh = rnd(.1, .3) * H, cy = K * (window.scrollY || 0) + rnd(.02, 1.0) * H, x = dir > 0 ? -MARGIN : W + MARGIN;
+    const y = cy + rnd(-bh, bh) * .5;
     waves.push({
-      dir, sign: Math.random() < .5 ? -1 : 1, x, y: cy + rnd(-bh, bh) * .5,
+      dir, sign: Math.random() < .5 ? -1 : 1, x, y,
       cy, bh, drift: rnd(-25, 25),
       speed: Math.min(620, Math.max(250, W / rnd(2.4, 3.8))) * (.85 + S * .15),
       flipIn: rnd(.2, .8), done: false,
       len: Math.min(W, H) * rnd(.7, 1.1) + 120,
-      v: [{ x, y: 0 }, { x, y: 0 }],
+      v: [{ x, y }, { x, y }],
     });
-    const w = waves[waves.length - 1]; w.v[0].y = w.v[1].y = w.y;
   }
 
   function pathLen(v) { let s = 0; for (let i = 1; i < v.length; i++) s += Math.hypot(v[i].x - v[i - 1].x, v[i].y - v[i - 1].y); return s; }
@@ -100,16 +125,13 @@
     }
     if (document.hidden) return;
     if (ts >= nextSpawn && waves.length < 4) { spawn(); nextSpawn = ts + rnd(1100, 2800); }
-    if (!waves.length) { if (dirty) { cx.clearRect(0, 0, W, H); dirty = false; } return; }
-    cx.clearRect(0, 0, W, H); dirty = true;
-    const off = scroll();
-    cx.save(); cx.translate(0, -off);
+    if (!waves.length) { if (dirty) { cx.clearRect(0, 0, W, CH); dirty = false; } return; }
+    cx.clearRect(0, 0, W, CH); dirty = true;
     for (let i = waves.length - 1; i >= 0; i--) {
       const w = waves[i]; update(w, dt);
       if (w.done && w.v.length < 2) { waves.splice(i, 1); continue; }
-      if (w.y - off > -120 && w.y - off < H + 120 || w.v.some(p => p.y - off > -60 && p.y - off < H + 60)) render(w);
+      render(w);
     }
-    cx.restore();
   }
   requestAnimationFrame(frame);
 })();
