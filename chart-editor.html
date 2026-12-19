@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000">
+<title>4K chart editor</title>
+<style>
+:root{--y:#ffd21f;--bg:#07090d;--pn:#12161d;--ln:rgba(255,255,255,.16)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:#fff;font:14px/1.35 system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top)}
+header{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--pn);border-bottom:1px solid var(--ln);flex-wrap:wrap}
+header b{font-size:15px;margin-right:auto;white-space:nowrap}
+button,select,input{font:inherit;color:inherit}
+button,.btn{min-height:40px;min-width:40px;padding:0 12px;border-radius:10px;border:1px solid var(--ln);background:#1b212b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;user-select:none}
+button:active,.btn:active{background:#262e3b}
+button.on{background:var(--y);color:#000;border-color:var(--y);font-weight:700}
+button.pri{background:var(--y);color:#000;border-color:var(--y);font-weight:700}
+#main{flex:1;display:flex;min-height:0}
+#stage{position:relative;flex:1;min-width:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#side{width:300px;overflow-y:auto;background:var(--pn);border-left:1px solid var(--ln);padding:10px;display:none}
+#side.open{display:block}
+@media(max-width:700px){#side{position:absolute;right:0;top:0;bottom:0;z-index:5;width:min(320px,92vw);box-shadow:-10px 0 30px #000}}
+#side h4{margin:14px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
+#side h4:first-child{margin-top:0}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0}
+.row label{flex:1;opacity:.8}
+input[type=number],input[type=text],select{height:38px;border-radius:8px;border:1px solid var(--ln);background:#0b0e13;padding:0 8px;min-width:0}
+input[type=number]{width:90px}
+.tp{display:flex;gap:4px;margin:4px 0}.tp input{flex:1;width:0}
+.tp button{min-width:38px;padding:0}
+footer{background:var(--pn);border-top:1px solid var(--ln);padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#seek{flex:1;min-width:120px;height:32px;accent-color:var(--y)}
+#time{font:600 13px ui-monospace,monospace;min-width:150px;text-align:right}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#000;border:2px solid var(--y);padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+.hint{opacity:.6;font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <b>4K chart editor</b>
+    <button id="tPan" title="Drag to scroll through the song">✥ Pan</button>
+    <button id="tNote" class="on" title="Tap to place, drag up/down for a long note">● Note</button>
+    <button id="tErase" title="Tap a note to delete it">⌫ Erase</button>
+    <button id="undo" title="Undo">↶</button>
+    <button id="redo" title="Redo">↷</button>
+    <button id="menu" title="Settings, BPM, files">☰</button>
+  </header>
+  <div id="main">
+    <div id="stage"><canvas id="cv"></canvas></div>
+    <aside id="side">
+      <h4>File</h4>
+      <div class="row"><button id="load" style="flex:1">Open JSON</button><button id="save" class="pri" style="flex:1">Save JSON</button></div>
+      <div class="row"><button id="copy" style="flex:1">Copy JSON</button><button id="dflt" style="flex:1">Load site chart</button></div>
+      <div class="row"><button id="aud" style="flex:1">Choose audio file…</button></div>
+      <div class="row"><label>Title</label><input type="text" id="title" style="width:150px"></div>
+      <h4>Timing (BPM)</h4>
+      <div id="tps"></div>
+      <div class="row"><button id="addTp" style="flex:1">+ BPM change at playhead</button></div>
+      <div class="row"><button id="tapBpm" style="flex:1">Tap tempo</button><button id="setStart" style="flex:1">First beat = playhead</button></div>
+      <h4>Editing</h4>
+      <div class="row"><label>Snap</label><select id="div"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option><option>12</option><option>16</option></select><span>/ beat</span></div>
+      <div class="row"><label>Zoom</label><input type="range" id="zoom" min="0.08" max="0.9" step="0.01" value="0.3" style="flex:1"></div>
+      <div class="row"><label>Playback speed</label><select id="rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select></div>
+      <div class="row"><label>Hit sounds</label><input type="checkbox" id="hs" checked></div>
+      <div class="row"><label>Metronome</label><input type="checkbox" id="mt"></div>
+      <h4>Stats</h4>
+      <div id="stats" class="hint" style="margin-top:0"></div>
+      <div class="hint">Desktop: wheel = scroll, Space = play, ←/→ = step by one snap, Shift+←/→ = one beat, 1-4 = place on lane at playhead, right-click = erase, Ctrl+Z / Ctrl+Y.<br>Touch: use Pan to scroll, Note to place (drag a long way for a hold), Erase to delete. Long notes are dragged up (later in time).</div>
+    </aside>
+  </div>
+  <footer>
+    <div class="bar">
+      <button id="play" class="pri" style="min-width:64px">▶</button>
+      <button id="b5" title="Back 5s">−5s</button><button id="b1" title="Back one beat">−♩</button>
+      <button id="f1" title="Forward one beat">+♩</button><button id="f5" title="Forward 5s">+5s</button>
+      <button id="home" title="Start">⏮</button>
+      <span id="time">0:00.000</span>
+    </div>
+    <div class="bar"><input type="range" id="seek" min="0" max="1000" value="0" step="1"></div>
+  </footer>
+</div>
+<div id="toast"></div>
+<input type="file" id="fJson" accept=".json,application/json" hidden>
+<input type="file" id="fAud" accept="audio/*" hidden>
+<script>
+const $=s=>document.querySelector(s);
+const KEYS=4;
+/* ---------------- state ---------------- */
+let chart={version:1,title:'Untitled',artist:'',keys:4,audio:'assets/yume.mp3',bpm:[{t:0,bpm:120}],notes:[]};   // notes: [ms,lane] or [ms,lane,endMs]
+let hist=[],fut=[];
+const snapshot=()=>JSON.stringify(chart.notes);
+function commit(){hist.push(snapshot());if(hist.length>200)hist.shift();fut=[];dirty()}
+function undo(){if(!hist.length)return;fut.push(snapshot());chart.notes=JSON.parse(hist.pop());dirty()}
+function redo(){if(!fut.length)return;hist.push(snapshot());chart.notes=JSON.parse(fut.pop());dirty()}
+let saveTm;
+function dirty(){chart.notes.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);stats();clearTimeout(saveTm);saveTm=setTimeout(()=>{try{localStorage.setItem('chart-editor-draft',JSON.stringify(chart))}catch(e){}},400)}
+const toast=(m)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.tm);toast.tm=setTimeout(()=>t.classList.remove('show'),1600)};
+
+/* ---------------- audio ---------------- */
+const au=new Audio();au.preload='auto';
+let actx=null;
+function audioCtx(){if(!actx){try{actx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state==='suspended')actx.resume();return actx}
+function setAudio(src){au.src=src;au.load();au.onloadedmetadata=()=>{$('#seek').max=Math.floor(au.duration*1000)}}
+setAudio(chart.audio);
+function blip(freq,len=.04,vol=.18){const c=audioCtx();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type='square';g.gain.setValueAtTime(vol,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+len);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+len)}
+
+/* ---------------- timing ---------------- */
+const tps=()=>chart.bpm.slice().sort((a,b)=>a.t-b.t);
+function segAt(t){const a=tps();let s=a[0];for(const x of a){if(x.t<=t)s=x;else break}return s}
+function snap(t){const d=+$('#div').value,s=segAt(t),step=60000/s.bpm/d;return Math.max(0,s.t+Math.round((t-s.t)/step)*step)}
+function stepSnap(t,dir,beats){const d=beats?1:+$('#div').value,s=segAt(t),step=60000/s.bpm/d,k=(t-s.t)/step;
+  const n=dir>0?Math.floor(k+1e-6)+1:Math.ceil(k-1e-6)-1;return Math.max(0,s.t+n*step)}
+
+/* ---------------- time / transport ---------------- */
+let tNow=0;            // ms, the playhead when paused; follows audio when playing
+const dur=()=>(au.duration||300)*1000;
+const getT=()=>au.paused?tNow:au.currentTime*1000;
+function seek(ms){ms=Math.max(0,Math.min(dur(),ms));tNow=ms;au.currentTime=ms/1000;lastHit=ms}
+let lastHit=0;
+function play(){const c=audioCtx();au.playbackRate=+$('#rate').value;au.preservesPitch=true;lastHit=au.currentTime*1000;au.play();$('#play').textContent='❚❚'}
+function pause(){tNow=au.currentTime*1000;au.pause();$('#play').textContent='▶'}
+const toggle=()=>au.paused?play():pause();
+au.addEventListener('ended',()=>{pause()});
+$('#play').onclick=toggle;
+$('#rate').onchange=()=>{au.playbackRate=+$('#rate').value};
+const mv=(d)=>{const was=!au.paused;seek(getT()+d)};
+$('#b5').onclick=()=>mv(-5000);$('#f5').onclick=()=>mv(5000);
+$('#b1').onclick=()=>seek(stepSnap(getT(),-1,true));$('#f1').onclick=()=>seek(stepSnap(getT(),1,true));
+$('#home').onclick=()=>seek(0);
+let seeking=false;
+$('#seek').addEventListener('input',e=>{seeking=true;seek(+e.target.value)});
+$('#seek').addEventListener('change',()=>seeking=false);
+
+/* ---------------- canvas ---------------- */
+const cv=$('#cv'),cx=cv.getContext('2d');
+let W,H;
+function fit(){const d=Math.min(devicePixelRatio||1,2),r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',fit);new ResizeObserver(fit).observe(cv);fit();
+let tool='note';
+const pxms=()=>+$('#zoom').value;                 // pixels per ms
+const geo=()=>{const pw=Math.min(W-16,Math.max(220,H*.62),520),px=(W-pw)/2,lw=pw/KEYS,nowY=H*.78;return{pw,px,lw,nowY}};
+const yOf=(t,tn,g)=>g.nowY-(t-tn)*pxms();
+const tOf=(y,tn,g)=>tn+(g.nowY-y)/pxms();
+const laneOf=(x,g)=>Math.max(0,Math.min(KEYS-1,Math.floor((x-g.px)/g.lw)));
+let ghost=null,drag=null;
+const fmt=ms=>{const m=Math.floor(ms/60000),s=(ms%60000)/1000;return m+':'+s.toFixed(3).padStart(6,'0')};
+
+function draw(){
+  requestAnimationFrame(draw);
+  const t=getT(),g=geo();
+  cx.clearRect(0,0,W,H);
+  cx.fillStyle='#0b0f15';cx.fillRect(g.px,0,g.pw,H);
+  const tTop=tOf(0,t,g),tBot=tOf(H,t,g),d=+$('#div').value;
+  /* beat grid */
+  const a=tps();
+  for(let i=0;i<a.length;i++){
+    const s=a[i],e=a[i+1]?a[i+1].t:Infinity,bl=60000/s.bpm,step=bl/d;
+    let k0=Math.floor((Math.max(tBot,s.t)-s.t)/step),k1=Math.ceil((Math.min(tTop,e)-s.t)/step);
+    if(tBot<s.t&&i===0)k0=Math.floor((tBot-s.t)/step);
+    if(k1-k0>4000)continue;
+    for(let k=k0;k<=k1;k++){const tt=s.t+k*step;if(tt>=e||tt<(i?s.t:-1e9))continue;
+      const y=yOf(tt,t,g);if(y<-2||y>H+2)continue;
+      const beat=((k%d)+d)%d===0,bar=beat&&((Math.round(k/d)%4)+4)%4===0;
+      cx.fillStyle=bar?'rgba(255,255,255,.5)':beat?'rgba(255,255,255,.28)':'rgba(255,255,255,.09)';
+      cx.fillRect(g.px,y-(bar?1:0),g.pw,bar?2:1)}
+  }
+  /* timing point markers */
+  for(const s of a){const y=yOf(s.t,t,g);if(y>-20&&y<H+20){cx.fillStyle='#ff5d73';cx.fillRect(g.px-6,y-1,g.pw+12,2);cx.font='700 11px system-ui';cx.textAlign='right';cx.fillText(s.bpm+' BPM',g.px-8,y-4)}}
+  /* lanes */
+  cx.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<=KEYS;i++)cx.fillRect(g.px+i*g.lw-1,0,2,H);
+  /* notes */
+  const r=g.lw*.4;
+  for(const n of chart.notes){
+    const tm=n[0],te=n[2]||tm;if(te<tBot-50||tm>tTop+50)continue;
+    const x=g.px+n[1]*g.lw+g.lw/2,y=yOf(tm,t,g);
+    if(n[2]){const ye=yOf(te,t,g);cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.roundRect(x-r*.6,ye,r*1.2,y-ye,r*.6);cx.fill()}
+    cx.beginPath();cx.arc(x,y,r,0,6.2832);cx.fillStyle='#fff';cx.fill();cx.lineWidth=2;cx.strokeStyle=n[2]?'#8fc7ff':'#9ab';cx.stroke();
+  }
+  /* ghost / drag preview */
+  if(drag&&drag.mode==='place'){drawNote(drag.lane,drag.t0,drag.t1,.6,t,g)}
+  else if(ghost&&tool==='note'&&!drag)drawNote(ghost.lane,ghost.t,ghost.t,.35,t,g);
+  /* playhead */
+  cx.fillStyle='var(--y)';cx.fillStyle='#ffd21f';cx.fillRect(g.px-14,g.nowY-1.5,g.pw+28,3);
+  /* hits */
+  if(!au.paused){const now=t;for(const n of chart.notes){if(n[0]>lastHit&&n[0]<=now&&now-n[0]<200&&$('#hs').checked)blip(n[2]?660:880)}
+    if($('#mt').checked){const s=segAt(now),bl=60000/s.bpm,kp=Math.floor((lastHit-s.t)/bl),kn=Math.floor((now-s.t)/bl);if(kn>kp&&now-s.t>=0)blip(((kn%4)+4)%4===0?1400:1000,.03,.1)}
+    lastHit=now}
+  /* ui text */
+  $('#time').textContent=fmt(t)+'  ·  '+segAt(t).bpm+' BPM';
+  if(!seeking)$('#seek').value=Math.floor(t);
+}
+function drawNote(l,t0,t1,al,t,g){const x=g.px+l*g.lw+g.lw/2,y=yOf(t0,t,g),r=g.lw*.4;cx.globalAlpha=al;
+  if(t1>t0){const ye=yOf(t1,t,g);cx.fillStyle='#8fc7ff';cx.beginPath();cx.roundRect(x-r*.6,ye,r*1.2,y-ye,r*.6);cx.fill()}
+  cx.beginPath();cx.arc(x,y,r,0,6.2832);cx.fillStyle='#fff';cx.fill();cx.globalAlpha=1}
+requestAnimationFrame(draw);
+
+/* ---------------- editing ---------------- */
+const MINHOLD=()=>60000/segAt(getT()).bpm/(+$('#div').value)*.9;
+function noteAt(lane,t){const tol=Math.max(30,22/pxms()/1.0);let best=-1,bd=1e9;
+  chart.notes.forEach((n,i)=>{if(n[1]!==lane)return;const te=n[2]||n[0];
+    const dd=t<n[0]?n[0]-t:t>te?t-te:0;if(dd<=tol&&dd<bd){bd=dd;best=i}});return best}
+function pos(e){const b=cv.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}}
+const pointers=new Map();
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);audioCtx();
+  const p=pos(e),g=geo(),t=getT();
+  pointers.set(e.pointerId,p);
+  if(e.button===2){erase(p,g,t);return}
+  if(tool==='pan'||e.button===1){drag={mode:'pan',y:p.y,t:t,wasPlaying:!au.paused};if(!au.paused)pause();return}
+  if(tool==='erase'){erase(p,g,t);return}
+  const lane=laneOf(p.x,g),tt=snap(tOf(p.y,t,g));
+  drag={mode:'place',lane,t0:tt,t1:tt,startY:p.y};
+});
+cv.addEventListener('pointermove',e=>{
+  const p=pos(e),g=geo(),t=getT();
+  if(e.pointerType==='mouse'&&!drag){ghost={lane:laneOf(p.x,g),t:snap(tOf(p.y,t,g))}}
+  if(!drag)return;
+  if(drag.mode==='pan'){seek(drag.t+(p.y-drag.y)/pxms())}
+  else if(drag.mode==='place'){const tt=snap(tOf(p.y,t,g));drag.t1=Math.max(drag.t0,tt)}
+});
+function end(e){
+  pointers.delete(e.pointerId);if(!drag)return;
+  if(drag.mode==='place'){
+    const lane=drag.lane,t0=drag.t0,t1=drag.t1;
+    const hit=noteAt(lane,t0);
+    if(hit>=0&&!(t1-t0>MINHOLD())){commit();chart.notes.splice(hit,1);dirty()}      // tap on an existing note removes it
+    else{commit();chart.notes=chart.notes.filter(n=>!(n[1]===lane&&overlap(n,t0,t1>t0+MINHOLD()?t1:t0)));
+      chart.notes.push(t1>t0+MINHOLD()?[Math.round(t0),lane,Math.round(t1)]:[Math.round(t0),lane]);dirty()}
+  }
+  drag=null;
+}
+const overlap=(n,a,b)=>{const ne=n[2]||n[0];return n[0]<=b+1&&ne>=a-1};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);drag=null});
+cv.addEventListener('pointerleave',()=>{ghost=null});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+function erase(p,g,t){const i=noteAt(laneOf(p.x,g),tOf(p.y,t,g));if(i>=0){commit();chart.notes.splice(i,1);dirty()}}
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!au.paused)pause();seek(getT()-Math.sign(e.deltaY)*Math.max(20,Math.abs(e.deltaY))/pxms()*.5)},{passive:false});
+
+/* tools */
+function setTool(t){tool=t;[['pan','#tPan'],['note','#tNote'],['erase','#tErase']].forEach(([k,s])=>$(s).classList.toggle('on',k===t));cv.style.cursor=t==='pan'?'grab':t==='erase'?'not-allowed':'crosshair'}
+$('#tPan').onclick=()=>setTool('pan');$('#tNote').onclick=()=>setTool('note');$('#tErase').onclick=()=>setTool('erase');setTool('note');
+$('#undo').onclick=undo;$('#redo').onclick=redo;
+$('#menu').onclick=()=>$('#side').classList.toggle('open');
+
+/* keyboard */
+addEventListener('keydown',e=>{
+  if(e.target.matches('input[type=text],input[type=number],select'))return;
+  const k=e.key;
+  if(k===' '){e.preventDefault();toggle()}
+  else if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();seek(stepSnap(getT(),k==='ArrowRight'?1:-1,e.shiftKey))}
+  else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();seek(stepSnap(getT(),k==='ArrowUp'?1:-1,e.shiftKey))}
+  else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+  else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='y'){e.preventDefault();redo()}
+  else if('1234'.includes(k)&&k.length===1&&!e.ctrlKey){const l=+k-1,tt=snap(getT());const i=noteAt(l,tt);commit();if(i>=0)chart.notes.splice(i,1);else chart.notes.push([Math.round(tt),l]);dirty()}
+});
+
+/* ---------------- side panel: BPM list ---------------- */
+function renderTps(){
+  const box=$('#tps');box.innerHTML='';
+  chart.bpm.sort((a,b)=>a.t-b.t).forEach((s,i)=>{
+    const r=document.createElement('div');r.className='tp';
+    r.innerHTML=`<input type="number" step="1" value="${s.t}" aria-label="time ms"><input type="number" step="0.01" value="${s.bpm}" aria-label="bpm"><button title="Go there">⌖</button><button title="Delete">✕</button>`;
+    const [t,b,go,del]=r.children;
+    t.onchange=()=>{s.t=Math.max(0,+t.value||0);renderTps();dirty()};
+    b.onchange=()=>{s.bpm=Math.max(20,Math.min(400,+b.value||120));dirty()};
+    go.onclick=()=>seek(s.t);
+    del.onclick=()=>{if(chart.bpm.length>1){chart.bpm.splice(i,1);renderTps();dirty()}else toast('Need at least one BPM')};
+    box.append(r)});
+}
+$('#addTp').onclick=()=>{const t=Math.round(snap(getT()));chart.bpm.push({t,bpm:segAt(t).bpm});renderTps();dirty()};
+$('#setStart').onclick=()=>{chart.bpm.sort((a,b)=>a.t-b.t);chart.bpm[0].t=Math.round(getT());renderTps();dirty()};
+let taps=[];
+$('#tapBpm').onclick=()=>{const n=performance.now();if(taps.length&&n-taps.at(-1)>2000)taps=[];taps.push(n);
+  if(taps.length>=3){const iv=(taps.at(-1)-taps[0])/(taps.length-1);const b=Math.round(60000/iv*100)/100;chart.bpm.sort((a,b)=>a.t-b.t);chart.bpm[0].bpm=b;renderTps();dirty();toast(b+' BPM')}else toast('keep tapping…')};
+$('#title').oninput=e=>{chart.title=e.target.value;dirty()};
+$('#div').onchange=()=>{};
+function stats(){const n=chart.notes,l=n.filter(x=>x.length>2).length;$('#stats').textContent=`${n.length} notes · ${l} long · ${n.length-l} short`+(au.duration?` · ${(n.length/au.duration).toFixed(2)}/s`:'')}
+
+/* ---------------- files ---------------- */
+function clean(){const c=JSON.parse(JSON.stringify(chart));c.keys=4;c.version=1;c.bpm=tps().map(s=>({t:Math.round(s.t),bpm:+s.bpm}));
+  c.notes=c.notes.map(n=>n[2]?[Math.round(n[0]),n[1],Math.round(n[2])]:[Math.round(n[0]),n[1]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);delete c.note;return c}
+function adopt(c,silent){
+  if(!c||!Array.isArray(c.notes))throw Error('not a chart');
+  chart={version:1,title:c.title||'Untitled',artist:c.artist||'',keys:4,audio:c.audio||chart.audio,
+    bpm:Array.isArray(c.bpm)&&c.bpm.length?c.bpm.map(x=>({t:+x.t||0,bpm:+x.bpm||120})):[{t:0,bpm:120}],
+    notes:c.notes.filter(n=>Array.isArray(n)&&n[1]>=0&&n[1]<KEYS).map(n=>n.length>2&&n[2]>n[0]?[+n[0],+n[1],+n[2]]:[+n[0],+n[1]])};
+  hist=[];fut=[];$('#title').value=chart.title;renderTps();dirty();if(!silent)toast('Loaded '+chart.notes.length+' notes')}
+$('#load').onclick=()=>$('#fJson').click();
+$('#fJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{adopt(JSON.parse(await f.text()))}catch(x){toast('Could not read that file')}e.target.value=''};
+$('#save').onclick=()=>{const b=new Blob([JSON.stringify(clean())],{type:'application/json'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=(chart.title||'chart').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()+'.chart.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Saved')};
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(clean()));toast('Copied JSON')}catch(e){toast('Copy blocked, use Save')}};
+$('#dflt').onclick=async()=>{try{adopt(await (await fetch('assets/yume.chart.json')).json());setAudio('assets/yume.mp3')}catch(e){toast('Could not load assets/yume.chart.json (open via a web server)')}};
+$('#aud').onclick=()=>$('#fAud').click();
+$('#fAud').onchange=e=>{const f=e.target.files[0];if(f){pause();setAudio(URL.createObjectURL(f));chart.audio=f.name;toast('Audio loaded')}};
+
+/* boot: restore the last draft, else try the site chart */
+(async()=>{
+  try{const d=localStorage.getItem('chart-editor-draft');if(d){adopt(JSON.parse(d),true);toast('Restored your last draft');return}}catch(e){}
+  try{adopt(await (await fetch('assets/yume.chart.json')).json(),true)}catch(e){renderTps();stats()}
+})();
+renderTps();stats();
+if(innerWidth>900)$('#side').classList.add('open');
+</script>
+</body>
+</html>
